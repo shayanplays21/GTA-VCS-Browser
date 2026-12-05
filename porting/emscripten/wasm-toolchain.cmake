@@ -1,9 +1,13 @@
-# Initial Emscripten toolchain for the GTA VCS recompilation.
-# Configure with emcmake cmake -S <upstream> -B <build> -DCMAKE_TOOLCHAIN_FILE=<this file>
-# This deliberately starts single-threaded: GitHub Pages cannot set COOP/COEP response headers.
-set(CMAKE_SYSTEM_NAME Emscripten)
-set(EMSCRIPTEN TRUE)
-set(CMAKE_EXECUTABLE_SUFFIX ".html")
+# Wrapper around Emscripten's official CMake toolchain plus project-specific browser flags.
+# Configure with cmake -S <upstream> -B <build> -DCMAKE_TOOLCHAIN_FILE=<this file>.
+if(NOT DEFINED ENV{EMSDK})
+    message(FATAL_ERROR "Activate emsdk first (source emsdk_env.sh / emsdk_env.bat); EMSDK is not set.")
+endif()
+set(_vcs_emscripten_toolchain "$ENV{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake")
+if(NOT EXISTS "${_vcs_emscripten_toolchain}")
+    message(FATAL_ERROR "Could not find Emscripten's official toolchain at ${_vcs_emscripten_toolchain}")
+endif()
+include("${_vcs_emscripten_toolchain}")
 
 # The first browser renderer target is intended to be WebGL 2. Do not enable Vulkan,
 # D3D11, Metal, pthreads, or SharedArrayBuffer in this browser configuration.
