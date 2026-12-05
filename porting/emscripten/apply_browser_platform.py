@@ -242,5 +242,85 @@ if release_text == release_path.read_text(encoding="utf-8"):
     raise SystemExit("upstream release-mode patch failed: no Emscripten CPU branch was inserted")
 release_path.write_text(release_text, encoding="utf-8")
 
+
+# Install the WebGL2 RHI source and wire it into the upstream backend registry.
+webgl_source = Path(__file__).resolve().parent / "upstream" / "rhi_webgl.cpp"
+webgl_target = root / "src/rhi/webgl/rhi_webgl.cpp"
+webgl_target.parent.mkdir(parents=True, exist_ok=True)
+webgl_target.write_text(webgl_source.read_text(encoding="utf-8"), encoding="utf-8")
+
+rhi_header = root / "src/rhi/rhi.h"
+rhi_h = rhi_header.read_text(encoding="utf-8")
+rhi_h = rhi_h.replace('''        Metal, // macOS (after Null: the values are kept in vcs.ini)
+    };''',
+'''        Metal, // macOS (after Null: the values are kept in vcs.ini)
+        WebGL, // browser WebGL 2
+    };''')
+rhi_h = rhi_h.replace('''    std::unique_ptr<Device> createMetalDevice(const DeviceDesc &desc, std::string &error);''',
+'''    std::unique_ptr<Device> createMetalDevice(const DeviceDesc &desc, std::string &error);
+    std::unique_ptr<Device> createWebGLDevice(const DeviceDesc &desc, std::string &error);''')
+rhi_header.write_text(rhi_h, encoding="utf-8")
+
+rhi_cpp = root / "src/rhi/rhi.cpp"
+rhi_text = rhi_cpp.read_text(encoding="utf-8")
+rhi_text = rhi_text.replace('''        case Backend::Metal: return "Metal";''','''        case Backend::Metal: return "Metal";
+        case Backend::WebGL: return "WebGL 2";''')
+rhi_text = rhi_text.replace('''        else if (std::strcmp(lower, "metal") == 0)
+            out = Backend::Metal;''','''        else if (std::strcmp(lower, "metal") == 0)
+            out = Backend::Metal;
+        else if (std::strcmp(lower, "webgl") == 0)
+            out = Backend::WebGL;''')
+rhi_text = rhi_text.replace('''#if defined(VCS_HAVE_METAL)
+        case Backend::Metal: return true;
+#endif
+        case Backend::Null''','''#if defined(VCS_HAVE_METAL)
+        case Backend::Metal: return true;
+#endif
+#if defined(VCS_HAVE_WEBGL)
+        case Backend::WebGL: return true;
+#endif
+        case Backend::Null''')
+rhi_text = rhi_text.replace('''    Backend defaultBackend()
+    {
+#if defined(VCS_HAVE_D3D11)''','''    Backend defaultBackend()
+    {
+#if defined(VCS_HAVE_WEBGL)
+        return Backend::WebGL;
+#elif defined(VCS_HAVE_D3D11)''')
+rhi_text = rhi_text.replace('''#if defined(VCS_HAVE_METAL)
+        case Backend::Metal: return createMetalDevice(desc, error);
+#endif
+        case Backend::Null''','''#if defined(VCS_HAVE_METAL)
+        case Backend::Metal: return createMetalDevice(desc, error);
+#endif
+#if defined(VCS_HAVE_WEBGL)
+        case Backend::WebGL: return createWebGLDevice(desc, error);
+#endif
+        case Backend::Null''')
+rhi_cpp.write_text(rhi_text, encoding="utf-8")
+
+cmake = root / "src/rhi/CMakeLists.txt"
+cm = cmake.read_text(encoding="utf-8")
+cm = cm.replace('''if(WIN32 OR APPLE)  # macOS draws with Metal (rhi/metal, docs/MACOS.md)''',
+'''if(EMSCRIPTEN)
+    set(_vcs_vulkan_default OFF)
+elseif(WIN32 OR APPLE)  # macOS draws with Metal (rhi/metal, docs/MACOS.md)''')
+cm = cm.replace('''set(VCS_RHI_METAL ${APPLE} CACHE INTERNAL "")''',
+'''set(VCS_RHI_METAL ${APPLE} CACHE INTERNAL "")
+set(VCS_RHI_WEBGL ${EMSCRIPTEN} CACHE INTERNAL "")''')
+cm = cm.replace('''target_link_libraries(vcs_rhi PUBLIC imgui)
+
+if(VCS_RHI_D3D11)''',
+'''target_link_libraries(vcs_rhi PUBLIC imgui)
+
+if(VCS_RHI_WEBGL)
+    target_sources(vcs_rhi PRIVATE webgl/rhi_webgl.cpp "${VCS_IMGUI_BACKENDS_DIR}/imgui_impl_opengl3.cpp")
+    target_compile_definitions(vcs_rhi PUBLIC VCS_HAVE_WEBGL=1)
+    target_link_libraries(vcs_rhi PRIVATE SDL3::SDL3-static)
+endif()
+
+if(VCS_RHI_D3D11)''')
+cmake.write_text(cm, encoding="utf-8")
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
