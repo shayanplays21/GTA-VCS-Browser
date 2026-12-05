@@ -224,19 +224,19 @@ elseif(PS2X_CPU STREQUAL "ARM64")
 )
 release_text = release_text.replace(
     '''function(EnableFastReleaseMode TargetName)
-    message("> Enabling optimization for: \${TargetName}")''',
+    message("> Enabling optimization for: ${TargetName}")''',
     '''function(EnableFastReleaseMode TargetName)
-    message("> Enabling optimization for: \${TargetName}")
+    message("> Enabling optimization for: ${TargetName}")
     if(EMSCRIPTEN)
-        target_compile_options(\${TargetName} PRIVATE
+        target_compile_options(${TargetName} PRIVATE
             $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
         )
         return()
     endif()'''
 )
 release_text = release_text.replace(
-    'PS2X_CPU=\${PS2X_CPU}: AVX2, AVX, SSE4 or ARM64',
-    'PS2X_CPU=\${PS2X_CPU}: AVX2, AVX, SSE4, WASM or ARM64'
+    'PS2X_CPU=${PS2X_CPU}: AVX2, AVX, SSE4 or ARM64',
+    'PS2X_CPU=${PS2X_CPU}: AVX2, AVX, SSE4, WASM or ARM64'
 )
 if release_text == release_path.read_text(encoding="utf-8"):
     raise SystemExit("upstream release-mode patch failed: no Emscripten CPU branch was inserted")
