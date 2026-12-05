@@ -49,25 +49,23 @@ def browser_hlsl(source: Path, destination: Path):
         raise SystemExit("could not create the WebGL-compatible GS gather shader variant")
     destination.write_text(text, encoding="utf-8")
 
-def compile_gl_spirv(glslang, stage, entry, defines, source, workdir):
-    """Compile HLSL with OpenGL SPIR-V semantics so discard remains OpKill, not Vulkan demote."""
-    import os
-    import tempfile
-    fd, spv = tempfile.mkstemp(suffix=".spv", dir=workdir)
-    os.close(fd)
-    try:
-        command = [
-            glslang, "-D", "-G", "--target-env", "opengl",
-            "--shift-texture-binding", "16", "--shift-sampler-binding", "32",
-            "-DVCS_SPIRV=1",
-        ] + ["-D" + define for define in defines]
-        command += ["-S", stage, "-e", "main", "--source-entrypoint", entry, "-o", spv, source]
-        result = subprocess.run(command, text=True, capture_output=True)
-        if result.returncode:
-            raise SystemExit(f"glslang failed for {Path(source).name} {entry}:\\n{result.stdout}{result.stderr}")
-        return hlsl_spirv.words_of(Path(spv).read_bytes())
-    finally:
-        os.remove(spv)
+def lower_demote_to_discard(words, hlsl_spirv):
+    """Map Vulkan's demote-after-HLSL-discard lowering back to fragment OpKill for ESSL 3.00."""
+    rebuilt = list(words[:5])
+    changed = 0
+    for position, opcode, count in hlsl_spirv.instructions(words):
+        if opcode == 5380:  # OpDemoteToHelperInvocationEXT
+            if count != 1:
+                raise SystemExit("unexpected OpDemoteToHelperInvocationEXT instruction shape")
+            rebuilt.append((1 << 16) | 252)  # OpKill
+            changed += 1
+        elif opcode == 10 and hlsl_spirv.literal_string(words, position + 1, position + count) == "SPV_EXT_demote_to_helper_invocation":
+            continue  # OpExtension
+        elif opcode == 17 and count == 2 and words[position + 1] == 5379:
+            continue  # OpCapability DemoteToHelperInvocation
+        else:
+            rebuilt.extend(words[position:position + count])
+    return rebuilt, changed
 
 def main():
     ap = argparse.ArgumentParser()
@@ -103,7 +101,8 @@ def main():
                 source = temp / "gs_draw_webgl.hlsl"
                 browser_hlsl(upstream / "src/render/shaders" / file, source)
             stage = "vert" if profile.startswith("vs") else "frag"
-            words = compile_gl_spirv(glslang, stage, entry, defines, str(source), str(temp))
+            words = hlsl_spirv.compile_spirv(glslang, stage, entry, defines, str(source), target_env, str(temp))
+            words, demote_count = lower_demote_to_discard(words, hlsl_spirv)
             spv_path = temp / (Path(header).stem + ".spv")
             spv_path.write_bytes(struct.pack("<%dI" % len(words), *words))
             output = args.out / (Path(header).stem + ".glsl")
