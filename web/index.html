@@ -24,14 +24,15 @@
 
     <section class="panel" aria-labelledby="build-title">
       <div class="panel-head"><div><p class="eyebrow">BROWSER PORT STATUS</p><h2 id="build-title">WebAssembly bring-up</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
-      <p class="muted">The Emscripten toolchain baseline and upstream configure check are being brought up. The browser platform adapter, WebGL 2 renderer, shader translation, browser disc streaming, and save storage still need to be implemented before the recomp can boot a game.</p>
-      <div class="progress"><span></span></div>
-      <div class="progress-label"><span>Port infrastructure</span><strong>2 / 6</strong></div>
+      <p class="muted">The Emscripten toolchain is configured, and the initial SDL3 browser window/context adaptation now compiles as WebAssembly in CI. The full browser event/audio lifecycle, WebGL 2 renderer, GLSL ES shaders, game runtime integration, disc streaming, and save storage are still required before the recomp can boot a game.</p>
+      <div class="progress"><span style="width:50%"></span></div>
+      <div class="progress-label"><span>Port infrastructure</span><strong>3 / 6</strong></div>
       <ul class="milestones">
         <li class="done">Inspect and map upstream native platform / renderer</li>
         <li class="done">Add Emscripten toolchain baseline</li>
-        <li>Browser platform: SDL events, input, audio, main loop</li>
-        <li>WebGL 2 RHI and GLSL ES shaders</li>
+        <li class="done">Initial SDL3 browser window and WebGL2 context compile</li>
+        <li>Finish browser events, input, audio, and main loop</li>
+        <li>Implement WebGL 2 RHI and GLSL ES shaders</li>
         <li>Browser ISO streaming and persistent saves</li>
         <li>Boot and verify gameplay with user-generated game code</li>
       </ul>
