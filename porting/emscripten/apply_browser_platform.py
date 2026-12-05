@@ -126,9 +126,10 @@ replace_once(
 replace_once(
     '''        *surface = reinterpret_cast<uint64_t>(made);
         return true;
+#endif
     }
 
-    void pumpEvents''',
+    namespace''',
     '''        *surface = reinterpret_cast<uint64_t>(made);
         return true;
 #endif
