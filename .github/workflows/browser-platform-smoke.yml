@@ -42,5 +42,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
       - name: Compile the SDL3 platform library
         run: cmake --build build/browser-platform --target vcs_platform --parallel 2
+      - name: Compile the WebGL2 RHI and ImGui OpenGL backend
+        run: cmake --build build/browser-platform --target vcs_rhi --parallel 2
       - name: Compile the upstream PS2 runtime core (without generated game code)
         run: cmake --build build/browser-platform --target ps2_runtime --parallel 2
