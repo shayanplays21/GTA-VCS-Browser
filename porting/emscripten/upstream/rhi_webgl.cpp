@@ -26,6 +26,7 @@ namespace
         GLenum internalFormat = GL_RGBA8;
         GLenum pixelFormat = GL_RGBA;
         GLenum pixelType = GL_UNSIGNED_BYTE;
+        void setDesc(const TextureDesc &desc) { m_desc = desc; }
         ~WebGLTexture() override
         {
             if (!object) return;
@@ -38,6 +39,7 @@ namespace
     {
         GLuint object = 0;
         GLenum target = GL_ARRAY_BUFFER;
+        void setDesc(const BufferDesc &desc) { m_desc = desc; }
         ~WebGLBuffer() override { if (object) glDeleteBuffers(1, &object); }
     };
 
@@ -189,7 +191,7 @@ namespace
         std::unique_ptr<Texture> createTexture(const TextureDesc &desc, const void *data = nullptr, uint32_t rowPitch = 0) override
         {
             auto texture = std::make_unique<WebGLTexture>();
-            texture->m_desc = desc;
+            texture->setDesc(desc);
             texture->internalFormat = glFormat(desc.format, texture->pixelFormat, texture->pixelType);
             if (desc.samples > 1)
             {
@@ -289,7 +291,7 @@ namespace
             TextureDesc d = desc;
             d.mipLevels = levelCount;
             auto texture = std::make_unique<WebGLTexture>();
-            texture->m_desc = d;
+            texture->setDesc(d);
             texture->internalFormat = glFormat(d.format, texture->pixelFormat, texture->pixelType);
             glGenTextures(1, &texture->object);
             glBindTexture(GL_TEXTURE_2D, texture->object);
@@ -308,7 +310,7 @@ namespace
         std::unique_ptr<Buffer> createBuffer(const BufferDesc &desc, const void *data = nullptr) override
         {
             auto buffer = std::make_unique<WebGLBuffer>();
-            buffer->m_desc = desc;
+            buffer->setDesc(desc);
             buffer->target = desc.usage == BufferUsage::Constant ? GL_UNIFORM_BUFFER :
                              desc.usage == BufferUsage::Index ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER;
             glGenBuffers(1, &buffer->object);
