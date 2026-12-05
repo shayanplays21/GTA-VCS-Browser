@@ -10,7 +10,8 @@ endif()
 include("${_vcs_emscripten_toolchain}")
 
 # The first browser renderer target is intended to be WebGL 2. Do not enable Vulkan,
-# D3D11, Metal, pthreads, or SharedArrayBuffer in this browser configuration.
+# D3D11, or Metal in this browser configuration. Pthreads are enabled below and require
+# the PWA service worker's COOP/COEP navigation headers.
 set(CMAKE_C_FLAGS_INIT "-fexceptions -pthread")
 set(CMAKE_CXX_FLAGS_INIT "-fexceptions -pthread")
 
