@@ -24,27 +24,37 @@
 
     <section class="panel" aria-labelledby="build-title">
       <div class="panel-head"><div><p class="eyebrow">BROWSER PORT STATUS</p><h2 id="build-title">WebAssembly bring-up</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
-      <p class="muted">The Emscripten toolchain is configured, and the initial SDL3 browser window/context adaptation now compiles as WebAssembly in CI. The full browser event/audio lifecycle, WebGL 2 renderer, GLSL ES shaders, game runtime integration, disc streaming, and save storage are still required before the recomp can boot a game.</p>
-      <div class="progress"><span style="width:50%"></span></div>
-      <div class="progress-label"><span>Port infrastructure</span><strong>3 / 6</strong></div>
+      <p class="muted">The SDL3 browser platform, WebGL 2 RHI, GLSL ES 3.00 shaders, and PS2 runtime core now compile as WebAssembly in CI. The worker loader is wired for lazy ISO reads and IndexedDB saves; launcher integration and a real browser boot still need testing.</p>
+      <div class="progress"><span style="width:62.5%"></span></div>
+      <div class="progress-label"><span>Port infrastructure</span><strong>5 / 8</strong></div>
       <ul class="milestones">
         <li class="done">Inspect and map upstream native platform / renderer</li>
         <li class="done">Add Emscripten toolchain baseline</li>
-        <li class="done">Initial SDL3 browser window and WebGL2 context compile</li>
-        <li>Finish browser events, input, audio, and main loop</li>
-        <li>Implement WebGL 2 RHI and GLSL ES shaders</li>
-        <li>Browser ISO streaming and persistent saves</li>
-        <li>Boot and verify gameplay with user-generated game code</li>
+        <li class="done">Compile SDL3 browser platform</li>
+        <li class="done">Compile WebGL 2 RHI and GLSL ES 3.00 shaders</li>
+        <li class="done">Compile PS2 runtime core with WebAssembly SIMD128</li>
+        <li class="done">Wire worker-based lazy ISO and IndexedDB save storage</li>
+        <li>Finish browser events, input, audio, and main-loop lifecycle</li>
+        <li>Compile the launcher with private generated game code</li>
+        <li>Boot and verify gameplay in a real browser</li>
       </ul>
       <p class="fineprint">No fake Play button: this page will only offer launch when the recomp browser build can actually start the game.</p>
     </section>
 
     <section class="panel data-panel">
       <div class="panel-head"><div><p class="eyebrow">LOCAL GAME DATA</p><h2>Verify your game image</h2></div></div>
-      <p class="muted">Select your own PS2 USA Vice City Stories ISO. This checks its ISO structure, SYSTEM.CNF boot ID, and executable SHA-1 against the supported USA v1.00 build. The file is read locally and never uploaded. Verification is not yet a launch operation.</p>
+      <p class="muted">Select your own PS2 USA Vice City Stories ISO. This checks its ISO structure, SYSTEM.CNF boot ID, and executable SHA-1 against the supported USA v1.00 build. The file is read locally and never uploaded. If the private WebAssembly runtime has been built locally, the launch control will become available.</p>
       <label class="file-picker" for="game-file"><span class="file-icon">＋</span><span><strong>Select game image</strong><small>PS2 USA ISO · local verification only</small></span></label>
       <input id="game-file" type="file" accept=".iso,application/octet-stream" hidden>
-      <p id="file-status" class="file-status" aria-live="polite">No image selected. This check does not launch the game.</p>
+      <p id="file-status" class="file-status" aria-live="polite">No image selected.</p>
+      <div class="runtime-actions">
+        <button id="play-game" type="button" disabled>Play Vice City Stories</button>
+        <span id="runtime-status" aria-live="polite">Build the private WebAssembly runtime to enable launch.</span>
+      </div>
+      <div id="game-stage" hidden>
+        <canvas id="game-canvas" width="640" height="448" aria-label="Vice City Stories game display"></canvas>
+        <p class="fineprint">Keyboard and connected gamepad input are handled by the browser platform. Touch controls are still being integrated.</p>
+      </div>
     </section>
 
     <footer><span>Independent community project</span><a href="https://github.com/gothamor/gta-vcs-recomp" target="_blank" rel="noreferrer">Upstream recomp ↗</a><a href="https://github.com/shayanplays21/GTA-VCS-Browser/pull/1" target="_blank" rel="noreferrer">Browser port work ↗</a></footer>
