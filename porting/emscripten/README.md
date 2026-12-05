@@ -19,7 +19,7 @@ A correct browser port therefore needs all of the following before it can boot t
 1. Make the SDL3 platform implementation Emscripten-safe (browser event loop, keyboard/gamepad/touch input, WebAudio output, no desktop window-placement or Vulkan surface assumptions).
 2. Implement a real WebGL 2 RHI for every operation in `src/rhi/rhi.h`: textures, buffers, samplers, pipelines, render passes, copies, readback, swap/present, and ImGui rendering.
 3. Add HLSL-to-GLSL-ES shader translation and compile-time shader headers for every shader in `src/render/shaders/shaders.txt`.
-4. Adapt ISO access and persistent saves to browser file handles / IndexedDB. Do not copy a multi-gigabyte ISO into a single JS buffer.
+4. Adapt ISO access and persistent saves to browser file handles / IndexedDB. The intended disc path is Emscripten WORKERFS over the user's selected File object (lazy reads, no full ISO copy); do not copy a multi-gigabyte ISO into a single JS buffer.
 5. Replace desktop frame pacing and shutdown assumptions with Emscripten's main-loop model.
 6. Build with a user-provided generated-code directory, then test boot, world rendering, movies, audio, input, missions, and save/load in a real browser.
 
@@ -35,6 +35,7 @@ A correct browser port therefore needs all of the following before it can boot t
 - [x] Add an Emscripten toolchain baseline (WebGL 2, growable memory, no pthreads).
 - [x] Add the initial Emscripten SDL3 platform patch: WebGL2 window flags/context ownership, browser window handle, and Vulkan-only API guards. CI applies the patch to a clean upstream checkout and successfully compiles `vcs_platform` with Emscripten.
 - [ ] Finish browser frame scheduling, browser input/audio behavior, and lifecycle handling.
-- [ ] Add WebGL 2 RHI and GLSL ES shader pipeline.
+- [x] Compile the non-dual-source upstream HLSL shader set to GLSL ES 3.00 in CI, including a WebGL-specific four-texel replacement for the GS `Texture2D.Gather` fast path (which requires ESSL 3.10).
+- [ ] Add WebGL 2 RHI and complete dual-source blending fallback.
 - [ ] Browser ISO streaming and IndexedDB save storage.
 - [ ] Build with privately generated VCS code and reach gameplay.
