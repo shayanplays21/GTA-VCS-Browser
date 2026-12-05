@@ -25,6 +25,15 @@ jobs:
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: 4.0.10
+      - name: Check PS2 guest calling-convention support
+        shell: bash
+        run: |
+          cat > /tmp/preserve-none.cpp <<'EOF'
+          __attribute__((preserve_none)) void ps2_guest_abi_probe();
+          void ps2_guest_abi_probe() {}
+          int main() { ps2_guest_abi_probe(); return 0; }
+          EOF
+          em++ -c /tmp/preserve-none.cpp -o /tmp/preserve-none.o
       - name: Configure upstream build with browser toolchain
         shell: bash
         run: |
@@ -36,4 +45,4 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
       - name: Report scope
         run: |
-          echo "Toolchain configuration passed. This is not a game build: no private generated game code, browser platform backend, WebGL RHI, or GLSL ES shader pipeline is present yet."
+          echo "ABI and toolchain smoke checks passed. This is not a game build: no private generated game code, browser platform backend, WebGL RHI, or GLSL ES shader pipeline is present yet."
