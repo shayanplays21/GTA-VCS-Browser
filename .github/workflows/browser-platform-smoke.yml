@@ -25,7 +25,7 @@ jobs:
       - name: Apply browser SDL3 host changes
         run: python3 porting/emscripten/apply_browser_platform.py
       - name: Install SPIRV-Cross
-        run: sudo apt-get update && sudo apt-get install -y spirv-cross
+        run: sudo apt-get update && sudo apt-get install -y spirv-cross glslang-tools
       - name: Convert browser-compatible shaders to GLSL ES 3.00
         run: python3 porting/emscripten/convert_spirv_to_glsl_es.py --upstream upstream/gta-vcs-recomp --out build/glsl-es
       - name: Configure upstream with generated-code sentinel
