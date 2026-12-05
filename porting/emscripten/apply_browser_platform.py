@@ -322,5 +322,109 @@ endif()
 if(VCS_RHI_D3D11)''')
 cmake.write_text(cm, encoding="utf-8")
 
+
+webgl_shader_tool = Path(__file__).resolve().parent / "convert_spirv_to_glsl_es.py"
+webgl_shader_target = root / "tools/webgl_shaders.py"
+webgl_shader_target.write_text(webgl_shader_tool.read_text(encoding="utf-8"), encoding="utf-8")
+
+gs_cpp = root / "src/render/gs_shaders.cpp"
+gs_text = gs_cpp.read_text(encoding="utf-8")
+if '#include "glsl-es/present_vs.h"' not in gs_text:
+    include_block = '''#if defined(VCS_HAVE_WEBGL)
+#include "glsl-es/gs_draw_vs.h"
+#include "glsl-es/gs_world_vs.h"
+#include "glsl-es/gs_lit_vs.h"
+#include "glsl-es/gs_draw_ps0.h"
+#include "glsl-es/gs_draw_ps1.h"
+#include "glsl-es/gs_draw_ps2.h"
+#include "glsl-es/gs_draw_ps3.h"
+#include "glsl-es/gs_draw_ps4.h"
+#include "glsl-es/gs_draw_ps5.h"
+#include "glsl-es/gs_draw_ps6.h"
+#include "glsl-es/gs_quad_vs.h"
+#include "glsl-es/gs_blit_ps.h"
+#include "glsl-es/gs_fill_color_ps.h"
+#include "glsl-es/gs_fill_depth_ps.h"
+#include "glsl-es/present_vs.h"
+#include "glsl-es/present_ps.h"
+#include "glsl-es/ui_vs.h"
+#include "glsl-es/ui_ps.h"
+#include "glsl-es/gs_draw_ps0_noz.h"
+#include "glsl-es/gs_draw_ps1_noz.h"
+#include "glsl-es/gs_draw_ps2_noz.h"
+#include "glsl-es/gs_draw_ps3_noz.h"
+#include "glsl-es/gs_draw_ps4_noz.h"
+#include "glsl-es/gs_draw_ps5_noz.h"
+#include "glsl-es/gs_draw_ps6_noz.h"
+#endif
+
+'''
+    gs_text = gs_text.replace('#include "render/gs_shaders.h"\n', '#include "render/gs_shaders.h"\n\n' + include_block, 1)
+
+webgl_table = '''#if defined(VCS_HAVE_WEBGL)
+        static const GsShaders webgl{
+            {kGsDrawVS_webgl, sizeof(kGsDrawVS_webgl) - 1},
+            {kGsWorldVS_webgl, sizeof(kGsWorldVS_webgl) - 1},
+            {kGsLitVS_webgl, sizeof(kGsLitVS_webgl) - 1},
+            {
+                {{kGsDrawPS0_webgl, sizeof(kGsDrawPS0_webgl) - 1}, {kGsDrawPS0_webgl, sizeof(kGsDrawPS0_webgl) - 1}},
+                {{kGsDrawPS1_webgl, sizeof(kGsDrawPS1_webgl) - 1}, {kGsDrawPS1_webgl, sizeof(kGsDrawPS1_webgl) - 1}},
+                {{kGsDrawPS2_webgl, sizeof(kGsDrawPS2_webgl) - 1}, {kGsDrawPS2_webgl, sizeof(kGsDrawPS2_webgl) - 1}},
+                {{kGsDrawPS3_webgl, sizeof(kGsDrawPS3_webgl) - 1}, {kGsDrawPS3_webgl, sizeof(kGsDrawPS3_webgl) - 1}},
+                {{kGsDrawPS4_webgl, sizeof(kGsDrawPS4_webgl) - 1}, {kGsDrawPS4_webgl, sizeof(kGsDrawPS4_webgl) - 1}},
+                {{kGsDrawPS5_webgl, sizeof(kGsDrawPS5_webgl) - 1}, {kGsDrawPS5_webgl, sizeof(kGsDrawPS5_webgl) - 1}},
+                {{kGsDrawPS6_webgl, sizeof(kGsDrawPS6_webgl) - 1}, {kGsDrawPS6_webgl, sizeof(kGsDrawPS6_webgl) - 1}},
+            },
+            {kGsQuadVS_webgl, sizeof(kGsQuadVS_webgl) - 1},
+            {kGsBlitPS_webgl, sizeof(kGsBlitPS_webgl) - 1},
+            {kGsFillColorPS_webgl, sizeof(kGsFillColorPS_webgl) - 1},
+            {kGsFillDepthPS_webgl, sizeof(kGsFillDepthPS_webgl) - 1},
+            {kPresentVS_webgl, sizeof(kPresentVS_webgl) - 1},
+            {kPresentPS_webgl, sizeof(kPresentPS_webgl) - 1},
+            {kUiVS_webgl, sizeof(kUiVS_webgl) - 1},
+            {kUiPS_webgl, sizeof(kUiPS_webgl) - 1},
+            {
+                {{kGsDrawPS0NoZ_webgl, sizeof(kGsDrawPS0NoZ_webgl) - 1}, {kGsDrawPS0NoZ_webgl, sizeof(kGsDrawPS0NoZ_webgl) - 1}},
+                {{kGsDrawPS1NoZ_webgl, sizeof(kGsDrawPS1NoZ_webgl) - 1}, {kGsDrawPS1NoZ_webgl, sizeof(kGsDrawPS1NoZ_webgl) - 1}},
+                {{kGsDrawPS2NoZ_webgl, sizeof(kGsDrawPS2NoZ_webgl) - 1}, {kGsDrawPS2NoZ_webgl, sizeof(kGsDrawPS2NoZ_webgl) - 1}},
+                {{kGsDrawPS3NoZ_webgl, sizeof(kGsDrawPS3NoZ_webgl) - 1}, {kGsDrawPS3NoZ_webgl, sizeof(kGsDrawPS3NoZ_webgl) - 1}},
+                {{kGsDrawPS4NoZ_webgl, sizeof(kGsDrawPS4NoZ_webgl) - 1}, {kGsDrawPS4NoZ_webgl, sizeof(kGsDrawPS4NoZ_webgl) - 1}},
+                {{kGsDrawPS5NoZ_webgl, sizeof(kGsDrawPS5NoZ_webgl) - 1}, {kGsDrawPS5NoZ_webgl, sizeof(kGsDrawPS5NoZ_webgl) - 1}},
+                {{kGsDrawPS6NoZ_webgl, sizeof(kGsDrawPS6NoZ_webgl) - 1}, {kGsDrawPS6NoZ_webgl, sizeof(kGsDrawPS6NoZ_webgl) - 1}},
+            },
+        };
+        if (backend == rhi::Backend::WebGL)
+            return webgl;
+#endif
+'''
+if 'if (backend == rhi::Backend::WebGL)' not in gs_text:
+    gs_text = gs_text.replace('''        (void)backend;
+        static const GsShaders none{};''', webgl_table + '''        (void)backend;
+        static const GsShaders none{};''', 1)
+gs_cpp.write_text(gs_text, encoding="utf-8")
+
+render_cmake = root / "src/render/CMakeLists.txt"
+render_text = render_cmake.read_text(encoding="utf-8")
+render_insert = '''if(VCS_RHI_WEBGL)
+    set(_vcs_webgl_shader_dir "${VCS_SHADER_OUT}/glsl-es")
+    set(_vcs_webgl_shader_stamp "${_vcs_webgl_shader_dir}/webgl_shaders.stamp")
+    add_custom_command(
+        OUTPUT "${_vcs_webgl_shader_stamp}"
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/webgl_shaders.py"
+                --upstream "${CMAKE_SOURCE_DIR}" --out "${_vcs_webgl_shader_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${_vcs_webgl_shader_stamp}"
+        DEPENDS ${_vcs_hlsl} "${VCS_SHADER_DIR}/shaders.txt"
+                "${CMAKE_SOURCE_DIR}/tools/webgl_shaders.py" "${CMAKE_SOURCE_DIR}/tools/hlsl_spirv.py"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "webgl GLSL ES shader conversion"
+        VERBATIM)
+    list(APPEND VCS_SHADER_HEADERS "${_vcs_webgl_shader_stamp}")
+endif()
+
+'''
+if "webgl_shaders.stamp" not in render_text:
+    render_text = render_text.replace('''add_library(vcs_render STATIC''', render_insert + '''add_library(vcs_render STATIC''', 1)
+render_cmake.write_text(render_text, encoding="utf-8")
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
