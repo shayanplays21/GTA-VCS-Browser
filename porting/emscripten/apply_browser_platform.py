@@ -120,7 +120,7 @@ replace_once(
         if (surface) *surface = 0;
         return false;
 #else
-        VkSurfaceKHR made = VK_NULL_HANDLE;''',
+        VkSurfaceKHR made{};''',
     "Vulkan surface browser guard",
 )
 replace_once(
@@ -129,7 +129,7 @@ replace_once(
     }
 
     void pumpEvents''',
-    '''        *surface = static_cast<uint64_t>(made);
+    '''        *surface = reinterpret_cast<uint64_t>(made);
         return true;
 #endif
     }
