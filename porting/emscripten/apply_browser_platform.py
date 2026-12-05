@@ -92,7 +92,7 @@ replace_once(
 replace_once(
     '''    const char *const *vulkanInstanceExtensions(uint32_t *count)
     {
-        unsigned n = 0;''',
+        Uint32 n = 0;''',
     '''    const char *const *vulkanInstanceExtensions(uint32_t *count)
     {
 #if defined(__EMSCRIPTEN__)
@@ -108,7 +108,7 @@ replace_once(
 
     bool vulkanCreateSurface(void *instance, uint64_t *surface)
     {
-        VkSurfaceKHR made = VK_NULL_HANDLE;''',
+        VkSurfaceKHR made{};''',
     '''        return names;
 #endif
     }
@@ -124,7 +124,7 @@ replace_once(
     "Vulkan surface browser guard",
 )
 replace_once(
-    '''        *surface = static_cast<uint64_t>(made);
+    '''        *surface = reinterpret_cast<uint64_t>(made);
         return true;
     }
 
