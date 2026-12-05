@@ -1,40 +1,26 @@
-# GTA VCS Browser
+# GTA VCS Recomp — Browser Port
 
-A browser-facing experiment around [gta-vcs-recomp](https://github.com/gothamor/gta-vcs-recomp).
+A browser port effort for the actual [gothamor/gta-vcs-recomp](https://github.com/gothamor/gta-vcs-recomp) native static recompilation. The intended runtime is the recompilation's generated C++ game code compiled to WebAssembly—not PCSX2, Play!, or another emulator.
 
-## Try playing in a browser now (separate emulator)
+## Current state
 
-The site links to [TabStationToo](https://tabstationtoo.github.io/TabStationToo/), an independent PCSX2-to-WebAssembly browser project. It can boot user-supplied PS2 disc images in desktop browsers. You must supply your own legally obtained game image and a BIOS dumped from your own PS2.
+**Not playable yet.** This repository currently has the PWA shell, local ISO preflight, an Emscripten toolchain baseline, and an automated configure check against the upstream source. It does not yet contain the browser platform implementation, WebGL 2 RHI, GLSL ES shader pipeline, browser ISO streaming, or IndexedDB save integration.
 
-**GTA Vice City Stories has not been verified in TabStationToo.** The link is an experimental way to try browser PS2 emulation, not a claim that VCS is confirmed playable there. TabStationToo currently documents desktop Chrome/Edge/Firefox use and says phones are not supported yet. See its [upstream README](https://github.com/TabStationToo/TabStationToo) for requirements and controls.
+See [porting/emscripten/README.md](porting/emscripten/README.md) for the source-level work list and [porting/STATUS.md](porting/STATUS.md) for the current checklist.
 
-## Status of this repository's own recompilation port
+## Build prerequisites and game data
 
-**The gothamor/gta-vcs-recomp code is not playable in this browser project yet.** Its current build is a native C++ application with native host graphics/audio backends. A real browser port still needs an Emscripten-compatible core build, browser platform services, graphics, audio, input, and persistent storage.
+The upstream recompilation generates C++ from the user's own supported PS2 executable. That generated code is not committed or distributed here. The eventual browser build must be generated locally from the user's own legally obtained game files.
 
-The page includes a local-only verifier for the supported USA PS2 ISO. It checks ISO structure, the SYSTEM.CNF boot ID, and the executable SHA-1. It does not upload the image and does not execute the game.
-
-## Goals
-
-- Keep the web client on GitHub Pages.
-- Support keyboard, gamepad, and touch input in a future native-recomp browser build.
-- Let players provide their own compatible game image locally; no game data is included or hosted.
-- Keep upstream source attribution and changes isolated from the original repository.
+This repository does not contain a game ISO, ELF, BIOS, generated game code, extracted assets, or copyrighted game data.
 
 ## Repository layout
 
-- web/ — static PWA frontend served by GitHub Pages.
-- porting/ — design notes and compatibility checklist for native-to-web work.
-- .github/workflows/pages.yml — deploys the static frontend to GitHub Pages.
-
-## Local preview
-
-From the repository root:
-
-    python -m http.server 8000 --directory web
-
-Then open http://localhost:8000.
+- `web/` — GitHub Pages PWA frontend.
+- `porting/emscripten/` — Emscripten toolchain baseline and port notes.
+- `.github/workflows/wasm-port-check.yml` — configures the upstream source with the Emscripten toolchain as a bring-up check.
+- `.github/workflows/pages.yml` — deploys the frontend.
 
 ## Legal
 
-This repository does not contain the game executable, ISO, BIOS, assets, or copyrighted game data. Users must supply their own legally obtained game and BIOS files where required. This is an independent technical effort and is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, or Sony.
+Independent community project; not affiliated with Rockstar Games, Take-Two Interactive, or Sony.
