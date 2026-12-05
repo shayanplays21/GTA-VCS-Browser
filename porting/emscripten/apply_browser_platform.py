@@ -501,8 +501,8 @@ web_key_fn = '''
 // Called by the page/worker bridge for physical keyboard and virtual touch buttons.
 extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_key(int key, int down)
 {
-    if (key > 0 && key < platform::KEY_COUNT)
-        platform::g_webKeys[key].store(down != 0, std::memory_order_relaxed);
+    if (key > 0 && key < KEY_COUNT)
+        g_webKeys[key].store(down != 0, std::memory_order_relaxed);
 }
 #endif
 
