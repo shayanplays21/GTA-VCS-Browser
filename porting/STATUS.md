@@ -14,7 +14,7 @@
 - [ ] The gothamor/gta-vcs-recomp runtime does not compile to a playable WebAssembly build here.
 - [ ] No VCS game code is executed by this site.
 - [ ] Browser platform work is partial: SDL3 window/context adaptation compiles, but browser frame scheduling, input, audio, and lifecycle are not yet verified.
-- [ ] No WebGL 2 RHI or GLSL ES shader pipeline exists yet.
+- [ ] No WebGL 2 RHI exists yet. The non-dual-source shader conversion path is being validated, with the ESSL 3.10 texture-gather operation lowered to four texel fetches for WebGL 2.
 - [ ] Browser ISO streaming and persistent save integration are not implemented.
 - [ ] GTA VCS compatibility has not been verified in the external TabStationToo emulator.
 
@@ -26,7 +26,7 @@ The native build expects generated C++ from the player's own supported game exec
 
 ## Browser hosting constraints
 
-- The first target is single-threaded because GitHub Pages cannot configure arbitrary COOP/COEP headers for SharedArrayBuffer.
+- The runtime needs pthreads. The PWA service worker adds COOP/COEP headers to navigations so GitHub Pages can use cross-origin isolation; this still needs browser verification.
 - WebGL 2 is the initial browser graphics target; a real RHI backend must be implemented, not just toggled in CMake.
 - Large disc images must be streamed or stored with quota-aware browser APIs.
 - iOS Safari has tighter memory and backgrounding constraints; mobile support comes after desktop browser boot and rendering are stable.
