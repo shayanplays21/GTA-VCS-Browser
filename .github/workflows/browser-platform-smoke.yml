@@ -15,6 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate browser bootstrap and build scripts
+        run: |
+          python -m py_compile porting/emscripten/apply_browser_platform.py porting/emscripten/convert_spirv_to_glsl_es.py porting/emscripten/build_browser.py
+          node --check web/app.js
+          node --check web/runtime-loader.js
+          node --check web/runtime-worker.js
+          node --check web/sw.js
       - uses: actions/checkout@v4
         with:
           repository: gothamor/gta-vcs-recomp
