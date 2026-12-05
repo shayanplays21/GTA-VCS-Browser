@@ -397,9 +397,9 @@ namespace
             {
                 glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
                 if (pass.color) attachTexture(GL_COLOR_ATTACHMENT0, static_cast<WebGLTexture &>(*pass.color));
-                else glDrawBuffers(1, (const GLenum[]){GL_NONE});
+                else { const GLenum none = GL_NONE; glDrawBuffers(1, &none); }
                 if (pass.depth) attachTexture(GL_DEPTH_ATTACHMENT, static_cast<WebGLTexture &>(*pass.depth));
-                if (pass.depthOnly) { glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); }
+                if (pass.depthOnly) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
                 else { const GLenum draw = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &draw); }
                 const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
                 if (status != GL_FRAMEBUFFER_COMPLETE)
@@ -418,7 +418,7 @@ namespace
                 glClearBufferfv(GL_DEPTH, 0, &pass.clearDepthValue);
                 clear |= GL_DEPTH_BUFFER_BIT;
             }
-            if (clear) glClear(clear);
+            (void)clear;
         }
 
         void endPass() override { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
@@ -460,6 +460,8 @@ namespace
         void setVertexBuffer(Buffer &base, uint32_t offset = 0) override
         {
             auto &b = static_cast<WebGLBuffer &>(base);
+            m_vertexBuffer = &b;
+            m_vertexOffset = offset;
             glBindBuffer(GL_ARRAY_BUFFER, b.object);
             if (!m_pipeline) return;
             for (GLuint i = 0; i < m_pipeline->desc.attributes.size(); ++i)
@@ -512,7 +514,9 @@ namespace
             if (!m_pipeline) return;
             const GLenum type = m_index32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT;
             const uintptr_t offset = static_cast<uintptr_t>(firstIndex) * (m_index32 ? 4u : 2u);
-            (void)baseVertex; // upstream draw batches use zero baseVertex on the current path
+            if (baseVertex != 0 && m_vertexBuffer && m_pipeline)
+                setVertexBuffer(*m_vertexBuffer, static_cast<uint32_t>(static_cast<int64_t>(m_vertexOffset) +
+                    static_cast<int64_t>(baseVertex) * m_pipeline->desc.stride));
             glDrawElements(glTopology(m_pipeline->desc.topology), static_cast<GLsizei>(indexCount), type, reinterpret_cast<const void *>(offset));
         }
 
@@ -549,6 +553,8 @@ namespace
         bool m_offscreen = false, m_index32 = false, m_ui = false;
         GLuint m_framebuffer = 0, m_readFramebuffer = 0, m_drawFramebuffer = 0;
         WebGLPipeline *m_pipeline = nullptr;
+        WebGLBuffer *m_vertexBuffer = nullptr;
+        uint32_t m_vertexOffset = 0;
     };
 }
 
