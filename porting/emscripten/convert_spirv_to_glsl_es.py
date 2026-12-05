@@ -50,14 +50,22 @@ def browser_hlsl(source: Path, destination: Path):
     destination.write_text(text, encoding="utf-8")
 
 def lower_demote_to_discard(words, hlsl_spirv):
-    """Map Vulkan's demote-after-HLSL-discard lowering back to fragment OpKill for ESSL 3.00."""
+    """Map Vulkan's HLSL-discard demote to OpKill, removing the remainder of that basic block."""
     rebuilt = list(words[:5])
     changed = 0
+    skip_block_tail = False
     for position, opcode, count in hlsl_spirv.instructions(words):
-        if opcode == 5380:  # OpDemoteToHelperInvocationEXT
-            if count != 1:
-                raise SystemExit("unexpected OpDemoteToHelperInvocationEXT instruction shape")
-            rebuilt.append((1 << 16) | 252)  # OpKill
+        if skip_block_tail:
+            if opcode == 248:  # OpLabel: the next basic block starts here
+                skip_block_tail = False
+                rebuilt.extend(words[position:position + count])
+            elif opcode == 56:  # OpFunctionEnd
+                skip_block_tail = False
+                rebuilt.extend(words[position:position + count])
+            continue
+        if opcode == 5380:  # OpDemoteToHelperInvocationEXT is not a block terminator
+            rebuilt.append((1 << 16) | 252)  # OpKill is a terminator
+            skip_block_tail = True
             changed += 1
         elif opcode == 10 and hlsl_spirv.literal_string(words, position + 1, position + count) == "SPV_EXT_demote_to_helper_invocation":
             continue  # OpExtension
