@@ -229,7 +229,7 @@ release_text = release_text.replace(
     message("> Enabling optimization for: ${TargetName}")
     if(EMSCRIPTEN)
         target_compile_options(${TargetName} PRIVATE
-            $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -D__SSE3__ -D__SSSE3__ -D__SSE4_1__ -D__SSE4_2__ -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
+            $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -D__SSE__ -D__SSE2__ -D__SSE3__ -D__SSSE3__ -D__SSE4_1__ -D__SSE4_2__ -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
         )
         return()
     endif()'''
@@ -426,6 +426,38 @@ endif()
 if "webgl_shaders.stamp" not in render_text:
     render_text = render_text.replace('''add_library(vcs_render STATIC''', render_insert + '''add_library(vcs_render STATIC''', 1)
 render_cmake.write_text(render_text, encoding="utf-8")
+
+
+# The upstream host helper assumes x86 MXCSR or ARM64 FPCR. WebAssembly has no
+# writable host rounding-control register, so use the C fenv interface as its fallback.
+host_std = root / "third_party/PS2Recomp/ps2xRuntime/include/runtime/ps2_host_std.h"
+host_text = host_std.read_text(encoding="utf-8")
+host_text = host_text.replace(
+    '''#elif !defined(__aarch64__) && !defined(_M_ARM64)
+#error "ps2_host_std.h: x86-64 or arm64 only"''',
+    '''#elif !defined(__aarch64__) && !defined(_M_ARM64) && !defined(__EMSCRIPTEN__)
+#error "ps2_host_std.h: x86-64, arm64 or WebAssembly only"'''
+)
+host_text = host_text.replace(
+    '''#else
+    inline FpControl fpControl() noexcept
+    {
+        uint64_t v;''',
+    '''#elif defined(__EMSCRIPTEN__)
+    inline FpControl fpControl() noexcept { return static_cast<FpControl>(std::fegetround()); }
+    inline void setFpControl(FpControl c) noexcept { std::fesetround(static_cast<int>(c)); }
+    constexpr FpControl kFpRoundMask = 0xffffffffu;
+    constexpr FpControl roundBits(int mode) noexcept { return static_cast<FpControl>(mode); }
+    constexpr int roundMode(FpControl c) noexcept { return static_cast<int>(c); }
+    inline void cpuRelax() noexcept { std::this_thread::yield(); }
+#else
+    inline FpControl fpControl() noexcept
+    {
+        uint64_t v;'''
+)
+if "__EMSCRIPTEN__" not in host_text:
+    raise SystemExit("upstream host helper patch failed: WebAssembly fenv branch missing")
+host_std.write_text(host_text, encoding="utf-8")
 
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
