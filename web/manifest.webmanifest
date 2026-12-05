@@ -1,0 +1,10 @@
+{
+  "name": "GTA VCS Browser",
+  "short_name": "VCS Browser",
+  "description": "Experimental browser port project for GTA Vice City Stories.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151b",
+  "theme_color": "#10151b"
+}
