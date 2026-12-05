@@ -1,34 +1,31 @@
 # Porting status
 
-This document tracks the native-to-browser engineering work. It is deliberately explicit about what is and is not implemented.
+## What works in this repository
 
-## Verified upstream constraints
+- [x] Static PWA frontend deployed through GitHub Pages.
+- [x] Local ISO 9660 inspection for a user-selected file.
+- [x] Checks the PS2 SYSTEM.CNF boot executable and supported USA v1.00 ELF SHA-1.
+- [x] Provides a link to TabStationToo as a separate experimental browser PS2 emulator.
 
-- Upstream is a native C++ recompilation, not a browser emulator.
-- The launcher expects a local filesystem path to a compatible user-provided game image.
-- The current platform layer uses SDL3 and Dear ImGui.
-- Existing renderer backends are native (D3D11, Vulkan, and Metal); browser support needs a new backend or a compatible translation path.
-- The renderer's shader pipeline currently emits native-target shader formats. Browser shader compilation and resource management need separate treatment.
+## What does not work yet
 
-## Browser port work
+- [ ] The gothamor/gta-vcs-recomp runtime does not compile to WebAssembly here.
+- [ ] No VCS game code is executed by this site.
+- [ ] No browser graphics, sound, game input, or save integration exists for the native recompilation.
+- [ ] GTA VCS compatibility has not been verified in the external TabStationToo emulator.
 
-- [ ] Audit upstream build options and isolate game-core sources from native host code.
-- [ ] Add an Emscripten toolchain configuration and a minimal WASM smoke target.
-- [ ] Port platform services: window/surface lifecycle, input, timing, filesystem, audio, and threading.
-- [ ] Select and implement graphics path: WebGPU preferred; assess WebGL2 feasibility against renderer requirements.
-- [ ] Adapt shader compilation and runtime shader loading for browser APIs.
-- [ ] Implement local game-image import and persistent browser storage without transmitting game data.
-- [ ] Add browser save persistence and download/export.
-- [ ] Add keyboard/gamepad mappings and responsive touch controls.
-- [ ] Test desktop Chromium, Firefox/Safari where feasible, Android Chrome, and iOS Safari.
+## Upstream constraints
 
-## Important compatibility risks
+The upstream repository is a native C++ recompilation, not a browser emulator. Its current host platform uses SDL3 and Dear ImGui, and its rendering backends are native D3D11, Vulkan, and Metal. A browser build needs a new platform layer and browser graphics backend, plus shader pipeline and audio/input/storage adaptations.
 
-- WebGPU availability varies by browser/device; a WebGL2 fallback may be necessary but may not support every renderer feature.
-- Emscripten pthreads require cross-origin isolation headers, which GitHub Pages cannot configure with arbitrary response headers. Avoid assuming shared-memory builds will work on GitHub Pages without a hosting workaround.
-- Large game images need quota-aware storage and streaming; loading an entire image into JS memory is not a safe default on mobile.
-- iOS Safari has tighter memory and backgrounding constraints than desktop browsers.
+The native build also expects generated C++ from the player's own supported game executable; generated game code and copyrighted game data are not included here.
 
-## Current implementation
+## Browser hosting risks
 
-Only the static PWA shell in `web/` exists. It does not parse the selected game image, load WASM, emulate hardware, or run the game.
+- Emscripten pthreads require cross-origin isolation headers. GitHub Pages cannot configure arbitrary response headers, so a threaded browser build may need a different host or a compatible service-worker strategy.
+- Large disc images must be streamed or stored with quota-aware browser APIs; copying a multi-gigabyte ISO into JavaScript memory is unsafe.
+- iOS Safari has tighter memory and backgrounding constraints. The external TabStationToo project currently documents desktop browsers and says phones are not supported.
+
+## External test route
+
+[TabStationToo](https://tabstationtoo.github.io/TabStationToo/) is a separate PCSX2-to-WebAssembly project. It requires a user-provided PS2 BIOS and disc image. It documents several tested games, but does not list GTA Vice City Stories among its tested titles. Treat VCS support as unverified.
