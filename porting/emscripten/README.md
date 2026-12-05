@@ -29,6 +29,7 @@ A correct browser port therefore needs all of the following before it can boot t
 
 ## Current milestone
 
+- [x] Emscripten CI installs the SDK, compiles a `preserve_none` PS2 guest-ABI probe, and configures the upstream project with the browser toolchain. This proves only that the compiler accepts the guest calling-convention attribute and that the no-generated-code CMake configuration succeeds; it does not compile the runtime.
 - [x] Identify upstream host/RHI boundaries and native-only assumptions.
 - [x] Add an Emscripten toolchain baseline (WebGL 2, growable memory, no pthreads).
 - [ ] Add Emscripten platform implementation.
