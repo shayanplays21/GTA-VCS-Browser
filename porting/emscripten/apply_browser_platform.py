@@ -316,6 +316,7 @@ if(VCS_RHI_D3D11)''',
 if(VCS_RHI_WEBGL)
     target_sources(vcs_rhi PRIVATE webgl/rhi_webgl.cpp "${VCS_IMGUI_BACKENDS_DIR}/imgui_impl_opengl3.cpp")
     target_compile_definitions(vcs_rhi PUBLIC VCS_HAVE_WEBGL=1)
+    target_include_directories(vcs_rhi PRIVATE "${VCS_IMGUI_BACKENDS_DIR}")
     target_link_libraries(vcs_rhi PRIVATE SDL3::SDL3-static)
 endif()
 
