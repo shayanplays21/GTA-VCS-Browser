@@ -29,6 +29,9 @@ set(_vcs_web_link_flags
     "-sPTHREAD_POOL_SIZE_STRICT=0"
     "-sASYNCIFY=1"
     "-sFORCE_FILESYSTEM=1"
+    "-sOFFSCREENCANVAS_SUPPORT=1"
+    "-lworkerfs.js"
+    "-lidbfs.js"
 )
 string(JOIN " " _vcs_web_link_flags_string ${_vcs_web_link_flags})
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${_vcs_web_link_flags_string}")
