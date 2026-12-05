@@ -1,0 +1,39 @@
+name: Emscripten port toolchain check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "porting/emscripten/**"
+      - ".github/workflows/wasm-port-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  configure-toolchain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout browser project
+        uses: actions/checkout@v4
+      - name: Checkout upstream recompilation source
+        uses: actions/checkout@v4
+        with:
+          repository: gothamor/gta-vcs-recomp
+          path: upstream/gta-vcs-recomp
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.10
+      - name: Configure upstream build with browser toolchain
+        shell: bash
+        run: |
+          emcmake cmake -S upstream/gta-vcs-recomp -B build/wasm-toolchain-check \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/porting/emscripten/wasm-toolchain.cmake" \
+            -DVCS_BUILD_TOOLS=OFF \
+            -DVCS_BUILD_ANALYZER=OFF \
+            -DVCS_GENERATED_DIR="$GITHUB_WORKSPACE/no-game-code-generated" \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Report scope
+        run: |
+          echo "Toolchain configuration passed. This is not a game build: no private generated game code, browser platform backend, WebGL RHI, or GLSL ES shader pipeline is present yet."
