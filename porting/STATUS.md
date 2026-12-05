@@ -1,34 +1,37 @@
 # Porting status
 
-## What works in this repository
+## Compiled and wired
 
-- [x] Static PWA frontend deployed through GitHub Pages.
-- [x] Local ISO 9660 inspection for a user-selected file.
-- [x] Checks the PS2 SYSTEM.CNF boot executable and supported USA v1.00 ELF SHA-1.
-- [x] Emscripten / WebGL 2 toolchain baseline added under `porting/emscripten/`.
-- [x] Upstream platform, RHI, renderer, and generated-code build boundaries inspected.
-- [x] Initial Emscripten SDL3 platform adaptation applied and `vcs_platform` library compiled successfully in CI.
+- [x] Static PWA shell and local ISO 9660 / SYSTEM.CNF / USA v1.00 executable verification.
+- [x] Emscripten WebGL 2 toolchain baseline with pthreads, Asyncify, SIMD128, OffscreenCanvas, WORKERFS and IDBFS.
+- [x] Upstream SDL3 platform library compiles with the browser window/context adaptation.
+- [x] WebGL 2 RHI backend compiles, including textures, buffers, samplers, pipelines, render passes, copies/resolves/readback, drawing, presentation and ImGui OpenGL.
+- [x] Non-dual-source upstream HLSL variants convert to GLSL ES 3.00 headers and the upstream renderer compiles against them.
+- [x] Upstream PS2 runtime core compiles for WebAssembly SIMD128.
+- [x] Worker loader wires OffscreenCanvas, lazy WORKERFS ISO access, IDBFS save mounting and an IDBFS flush on normal launcher exit.
+- [x] Local private build script generates game-specific code from the user's own ISO and builds the WebAssembly launcher. (The script is not yet validated end-to-end against a real ISO.)
 
-## What does not work yet
+## Still unverified / incomplete
 
-- [ ] The gothamor/gta-vcs-recomp runtime does not compile to a playable WebAssembly build here.
-- [ ] No VCS game code is executed by this site.
-- [ ] Browser platform work is partial: SDL3 window/context adaptation compiles, but browser frame scheduling, input, audio, and lifecycle are not yet verified.
-- [ ] No WebGL 2 RHI exists yet. The non-dual-source shader conversion path is being validated, with the ESSL 3.10 texture-gather operation lowered to four texel fetches for WebGL 2.
-- [ ] Browser ISO streaming and persistent save integration are not implemented.
-- [ ] GTA VCS compatibility has not been verified in the external TabStationToo emulator.
+- [ ] Full `ps2EntryRunner` build and link with private generated EE/VU1 game code.
+- [ ] Real browser boot and title-screen rendering.
+- [ ] Browser event loop, resize, keyboard/gamepad/touch input, audio, frame pacing and shutdown behavior.
+- [ ] Exact dual-source blending: browsers without the extension currently use an approximate source-alpha fallback.
+- [ ] Runtime testing of WORKERFS reads, IDBFS saves and persistence across reloads.
+- [ ] Gameplay verification: world rendering, cutscenes, sound, missions and save/load.
 
-## Upstream constraints
+## Important boundaries
 
-The upstream root CMake project enables the host platform, RHI, and renderer only when generated game code exists. The platform is SDL3 + Dear ImGui. The RHI has D3D11, Vulkan, Metal, and Null backends; none is a browser graphics backend. The shader pipeline emits DXBC, SPIR-V, and MSL, not GLSL ES.
+- This project targets the actual native static recompilation, not a PS2 emulator.
+- The CI generated-code sentinel is empty. CI can compile host/runtime components but cannot prove game boot.
+- The supported game executable and generated C++ are private user inputs. No ISO, ELF, BIOS, extracted assets, generated code or game-specific WebAssembly runtime is included or should be committed.
+- GitHub Pages deploys the PWA shell only. The game-specific runtime is generated locally and remains on a host the user controls.
 
-The native build expects generated C++ from the player's own supported game executable. Generated game code and copyrighted game data are not included here.
+## Browser hosting notes
 
-## Browser hosting constraints
+- The PWA service worker adds COOP `same-origin` and COEP `require-corp` headers to navigation responses so the app can establish cross-origin isolation for pthreads.
+- The runtime executes in a dedicated worker with an OffscreenCanvas; the game thread uses pthreads inside that worker.
+- Large ISO images are mounted through WORKERFS for lazy reads rather than copied into one giant WebAssembly allocation.
+- iOS Safari support is not verified; desktop browser boot and rendering come first.
 
-- The runtime needs pthreads. The PWA service worker adds COOP/COEP headers to navigations so GitHub Pages can use cross-origin isolation; this still needs browser verification.
-- WebGL 2 is the initial browser graphics target; a real RHI backend must be implemented, not just toggled in CMake.
-- Large disc images must be streamed or stored with quota-aware browser APIs.
-- iOS Safari has tighter memory and backgrounding constraints; mobile support comes after desktop browser boot and rendering are stable.
-
-See [the Emscripten port notes](emscripten/README.md) for the concrete source-level work remaining.
+See [the Emscripten port notes](emscripten/README.md) for the build and remaining work.
