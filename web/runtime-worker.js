@@ -12,7 +12,7 @@ self.onmessage = event => {
 
   self.Module = {
     canvas,
-    arguments: ["/disc/game.iso"],
+    arguments: ["/disc/" + file.name],
     print: (...args) => self.postMessage({ type: "log", message: args.join(" ") }),
     printErr: (...args) => self.postMessage({ type: "log", message: args.join(" ") }),
     onAbort: reason => self.postMessage({ type: "error", message: String(reason) }),
