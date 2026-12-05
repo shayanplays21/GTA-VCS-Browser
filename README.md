@@ -18,7 +18,7 @@ Requirements:
 From the repository root, in an Emscripten-enabled terminal:
 
 \`\`\`powershell
-python porting/emscripten/build_browser.py "D:\\Games\\Grand Theft Auto - Vice City Stories (USA).iso"
+python porting/emscripten/build_browser.py "D:\Games\Grand Theft Auto - Vice City Stories (USA).iso"
 \`\`\`
 
 The script clones the upstream recompilation into \`upstream/gta-vcs-recomp\`, generates C++ from the supported game executable, configures the WebAssembly/WebGL 2 build, and writes the private runtime to \`web/runtime/\`.
