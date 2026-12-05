@@ -229,7 +229,7 @@ release_text = release_text.replace(
     message("> Enabling optimization for: ${TargetName}")
     if(EMSCRIPTEN)
         target_compile_options(${TargetName} PRIVATE
-            $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -D__SSE__ -D__SSE2__ -D__SSE3__ -D__SSSE3__ -D__SSE4_1__ -D__SSE4_2__ -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
+            $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -D__SSE__ -D__SSE2__ -D__SSE3__ -D__SSSE3__ -D__SSE4_1__ -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
         )
         return()
     endif()'''
