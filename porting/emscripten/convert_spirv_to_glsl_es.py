@@ -49,6 +49,26 @@ def browser_hlsl(source: Path, destination: Path):
         raise SystemExit("could not create the WebGL-compatible GS gather shader variant")
     destination.write_text(text, encoding="utf-8")
 
+def compile_gl_spirv(glslang, stage, entry, defines, source, workdir):
+    """Compile HLSL with OpenGL SPIR-V semantics so discard remains OpKill, not Vulkan demote."""
+    import os
+    import tempfile
+    fd, spv = tempfile.mkstemp(suffix=".spv", dir=workdir)
+    os.close(fd)
+    try:
+        command = [
+            glslang, "-D", "-G", "--target-env", "opengl",
+            "--shift-texture-binding", "16", "--shift-sampler-binding", "32",
+            "-DVCS_SPIRV=1",
+        ] + ["-D" + define for define in defines]
+        command += ["-S", stage, "-e", "main", "--source-entrypoint", entry, "-o", spv, source]
+        result = subprocess.run(command, text=True, capture_output=True)
+        if result.returncode:
+            raise SystemExit(f"glslang failed for {Path(source).name} {entry}:\\n{result.stdout}{result.stderr}")
+        return hlsl_spirv.words_of(Path(spv).read_bytes())
+    finally:
+        os.remove(spv)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream", type=Path, required=True)
@@ -83,9 +103,7 @@ def main():
                 source = temp / "gs_draw_webgl.hlsl"
                 browser_hlsl(upstream / "src/render/shaders" / file, source)
             stage = "vert" if profile.startswith("vs") else "frag"
-            words = hlsl_spirv.compile_spirv(
-                glslang, stage, entry, defines, str(source), target_env, str(temp)
-            )
+            words = compile_gl_spirv(glslang, stage, entry, defines, str(source), str(temp))
             spv_path = temp / (Path(header).stem + ".spv")
             spv_path.write_bytes(struct.pack("<%dI" % len(words), *words))
             output = args.out / (Path(header).stem + ".glsl")
