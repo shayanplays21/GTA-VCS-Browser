@@ -1,6 +1,20 @@
 let started = false;
+let runtimeReady = false;
+const pendingKeys = [];
+
+function applyKey(key, down) {
+  if (!runtimeReady || !self.Module?.ccall) {
+    pendingKeys.push([key, down]);
+    return;
+  }
+  self.Module.ccall("vcs_web_key", null, ["number", "number"], [key, down ? 1 : 0]);
+}
 
 self.onmessage = event => {
+  if (event.data?.type === "key") {
+    if (started) applyKey(event.data.key, event.data.down);
+    return;
+  }
   if (started || event.data?.type !== "start") return;
   started = true;
 
@@ -39,7 +53,12 @@ self.onmessage = event => {
         throw error;
       }
     }],
-    onRuntimeInitialized: () => self.postMessage({ type: "runtime-ready" })
+    onRuntimeInitialized: () => {
+      runtimeReady = true;
+      for (const [key, down] of pendingKeys.splice(0))
+        self.Module.ccall("vcs_web_key", null, ["number", "number"], [key, down ? 1 : 0]);
+      self.postMessage({ type: "runtime-ready" });
+    }
   };
 
   try {
