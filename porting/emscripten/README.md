@@ -31,8 +31,10 @@ A correct browser port therefore needs all of the following before it can boot t
 
 - [x] Emscripten CI installs the SDK, compiles a `preserve_none` PS2 guest-ABI probe, and configures the upstream project with the browser toolchain. This proves only that the compiler accepts the guest calling-convention attribute and that the no-generated-code CMake configuration succeeds; it does not compile the runtime.
 - [x] Identify upstream host/RHI boundaries and native-only assumptions.
+- [x] Compile the patched upstream SDL3 platform library to WebAssembly in CI (this is a host-library compile only, not a game/runtime build).
 - [x] Add an Emscripten toolchain baseline (WebGL 2, growable memory, no pthreads).
-- [ ] Add Emscripten platform implementation.
+- [x] Add the initial Emscripten SDL3 platform patch: WebGL2 window flags/context ownership, browser window handle, and Vulkan-only API guards. CI applies the patch to a clean upstream checkout and successfully compiles `vcs_platform` with Emscripten.
+- [ ] Finish browser frame scheduling, browser input/audio behavior, and lifecycle handling.
 - [ ] Add WebGL 2 RHI and GLSL ES shader pipeline.
 - [ ] Browser ISO streaming and IndexedDB save storage.
 - [ ] Build with privately generated VCS code and reach gameplay.
