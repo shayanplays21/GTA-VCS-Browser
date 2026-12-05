@@ -238,7 +238,7 @@ release_text = release_text.replace(
     'PS2X_CPU=${PS2X_CPU}: AVX2, AVX, SSE4 or ARM64',
     'PS2X_CPU=${PS2X_CPU}: AVX2, AVX, SSE4, WASM or ARM64'
 )
-if release_text == release_path.read_text(encoding="utf-8"):
+if 'elseif(PS2X_CPU STREQUAL "WASM")' not in release_text or 'if(EMSCRIPTEN)' not in release_text:
     raise SystemExit("upstream release-mode patch failed: no Emscripten CPU branch was inserted")
 release_path.write_text(release_text, encoding="utf-8")
 
