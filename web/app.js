@@ -114,7 +114,22 @@ picker.addEventListener("change", async () => {
 });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  let isolationReloaded = false;
+  const reloadForIsolation = () => {
+    if (window.crossOriginIsolated || isolationReloaded || sessionStorage.getItem("vcs-coi-reload") === "1") return;
+    isolationReloaded = true;
+    sessionStorage.setItem("vcs-coi-reload", "1");
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", reloadForIsolation);
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+      if (!window.crossOriginIsolated && navigator.serviceWorker.controller) reloadForIsolation();
+      if (window.crossOriginIsolated) sessionStorage.removeItem("vcs-coi-reload");
+    } catch (error) {
+      console.warn("Cross-origin isolation service worker could not start:", error);
+    }
   });
 }
