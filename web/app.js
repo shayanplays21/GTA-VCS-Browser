@@ -4,6 +4,7 @@ const playButton = document.querySelector("#play-game");
 const runtimeStatus = document.querySelector("#runtime-status");
 const gameStage = document.querySelector("#game-stage");
 const gameCanvas = document.querySelector("#game-canvas");
+const touchControls = document.querySelector("#touch-controls");
 let verifiedFile = null;
 const EXPECTED_BOOT = "SLUS_215.90";
 const EXPECTED_SHA1 = "d1832508caf0990c2291c0f255c96a889cce9f88";
@@ -145,10 +146,29 @@ picker.addEventListener("change", async () => {
   }
 });
 
+touchControls.querySelectorAll("[data-vcs-key]").forEach(button => {
+  const key = Number(button.dataset.vcsKey);
+  const press = event => {
+    event.preventDefault();
+    button.setPointerCapture?.(event.pointerId);
+    window.VCSBrowserRuntime?.pressKey(key, button);
+  };
+  const release = event => {
+    event.preventDefault();
+    window.VCSBrowserRuntime?.releaseKey(key, button);
+  };
+  button.addEventListener("pointerdown", press);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+  button.addEventListener("contextmenu", event => event.preventDefault());
+});
+
 playButton.addEventListener("click", () => {
   if (!verifiedFile || !window.crossOriginIsolated || !window.VCSBrowserRuntime) return;
   playButton.disabled = true;
   gameStage.hidden = false;
+  touchControls.hidden = false;
   runtimeStatus.textContent = "Starting the native recompilation in a browser worker…";
   try {
     window.VCSBrowserRuntime.start(verifiedFile, gameCanvas, message => {
@@ -156,6 +176,7 @@ playButton.addEventListener("click", () => {
         runtimeStatus.textContent = "WebAssembly runtime initialized. Loading Vice City Stories…";
       } else if (message.type === "error") {
         runtimeStatus.textContent = "Runtime error: " + message.message + " Reload the page before retrying.";
+        touchControls.hidden = true;
         playButton.disabled = true;
       }
     });
