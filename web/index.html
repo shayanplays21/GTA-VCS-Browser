@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10151b">
+  <meta name="description" content="GTA VCS Browser — an experimental browser port project.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <title>GTA VCS Browser</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">V</span><div><strong>VICE CITY STORIES</strong><small>BROWSER PROJECT</small></div></div>
+      <span class="status"><i></i> DEVELOPMENT BUILD</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">WEBASSEMBLY PORT · EXPERIMENTAL</p>
+      <h1>Your story.<br><em>Your browser.</em></h1>
+      <p class="intro">A work-in-progress effort to bring the GTA Vice City Stories recompilation to the browser.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="build-title">
+      <div class="panel-head"><div><p class="eyebrow">CURRENT MILESTONE</p><h2 id="build-title">Browser runtime groundwork</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
+      <p class="muted">The native game core and browser platform layer have not been connected yet. This page is the project shell, not the game.</p>
+      <div class="progress"><span></span></div>
+      <div class="progress-label"><span>Frontend scaffold</span><strong>1 / 5</strong></div>
+      <ul class="milestones">
+        <li class="done">Project shell and deployment</li>
+        <li>WebAssembly core integration</li>
+        <li>Browser graphics and audio</li>
+        <li>Game data loading and storage</li>
+        <li>Keyboard, gamepad, and touch controls</li>
+      </ul>
+    </section>
+
+    <section class="panel data-panel">
+      <div class="panel-head"><div><p class="eyebrow">LOCAL GAME DATA</p><h2>Bring your own game image</h2></div></div>
+      <p class="muted">When the runtime is ready, it will use a compatible game image supplied by you. Nothing is uploaded by this page.</p>
+      <label class="file-picker" for="game-file"><span class="file-icon">＋</span><span><strong>Select game image</strong><small>Local file selection only · no upload</small></span></label>
+      <input id="game-file" type="file" accept=".iso,.bin,.img,application/octet-stream" hidden>
+      <p id="file-status" class="file-status" aria-live="polite">Game loading is not enabled in this development build.</p>
+    </section>
+
+    <footer><span>Independent community project</span><a href="https://github.com/gothamor/gta-vcs-recomp" target="_blank" rel="noreferrer">Upstream project ↗</a></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
