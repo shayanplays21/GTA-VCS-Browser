@@ -19,7 +19,7 @@ A correct browser port therefore needs all of the following before it can boot t
 1. Make the SDL3 platform implementation Emscripten-safe (browser event loop, keyboard/gamepad/touch input, WebAudio output, no desktop window-placement or Vulkan surface assumptions).
 2. Implement a real WebGL 2 RHI for every operation in `src/rhi/rhi.h`: textures, buffers, samplers, pipelines, render passes, copies, readback, swap/present, and ImGui rendering.
 3. Add HLSL-to-GLSL-ES shader translation and compile-time shader headers for every shader in `src/render/shaders/shaders.txt`.
-4. Adapt ISO access and persistent saves to browser file handles / IndexedDB. The intended disc path is Emscripten WORKERFS over the user's selected File object (lazy reads, no full ISO copy); do not copy a multi-gigabyte ISO into a single JS buffer.
+4. Run the Emscripten module in a dedicated worker with an OffscreenCanvas. The selected File is transferred to that worker and mounted through WORKERFS (lazy reads, no full ISO copy); save data is mounted through IDBFS. Do not copy a multi-gigabyte ISO into a single JS buffer.
 5. Replace desktop frame pacing and shutdown assumptions with Emscripten's main-loop model.
 6. Build with a user-provided generated-code directory, then test boot, world rendering, movies, audio, input, missions, and save/load in a real browser.
 
@@ -37,5 +37,5 @@ A correct browser port therefore needs all of the following before it can boot t
 - [ ] Finish browser frame scheduling, browser input/audio behavior, and lifecycle handling.
 - [x] Compile the non-dual-source upstream HLSL shader set to GLSL ES 3.00 in CI, including a WebGL-specific four-texel replacement for the GS `Texture2D.Gather` fast path (which requires ESSL 3.10).
 - [ ] Add WebGL 2 RHI and complete dual-source blending fallback.
-- [ ] Browser ISO streaming and IndexedDB save storage.
+- [x] Add a worker-side runtime loader that mounts the selected ISO with WORKERFS and mounts save data with IDBFS; the upstream launcher patch flushes IDBFS before normal exit. This loader is prepared but not yet connected to a built game runtime.
 - [ ] Build with privately generated VCS code and reach gameplay.
