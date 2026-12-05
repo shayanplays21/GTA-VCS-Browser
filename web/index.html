@@ -53,7 +53,31 @@
       </div>
       <div id="game-stage" hidden>
         <canvas id="game-canvas" width="640" height="448" aria-label="Vice City Stories game display"></canvas>
-        <p class="fineprint">Keyboard and connected gamepad input are handled by the browser platform. Touch controls are still being integrated.</p>
+        <div id="touch-controls" class="touch-controls" hidden aria-label="Touch controls">
+          <div class="touch-cluster">
+            <button type="button" data-vcs-key="73">I</button>
+            <button type="button" data-vcs-key="74">J</button>
+            <button type="button" data-vcs-key="75">K</button>
+            <button type="button" data-vcs-key="76">L</button>
+          </div>
+          <div class="touch-cluster">
+            <button type="button" data-vcs-key="87">W</button>
+            <button type="button" data-vcs-key="65">A</button>
+            <button type="button" data-vcs-key="83">S</button>
+            <button type="button" data-vcs-key="68">D</button>
+          </div>
+          <div class="touch-cluster touch-actions">
+            <button type="button" data-vcs-key="340">X</button>
+            <button type="button" data-vcs-key="32">□</button>
+            <button type="button" data-vcs-key="70">△</button>
+            <button type="button" data-vcs-key="341">○</button>
+            <button type="button" data-vcs-key="81">L1</button>
+            <button type="button" data-vcs-key="69">R1</button>
+            <button type="button" data-vcs-key="256">Start</button>
+            <button type="button" data-vcs-key="259">Select</button>
+          </div>
+        </div>
+        <p class="fineprint">Keyboard, connected gamepad, and on-screen touch keys are forwarded to the native input layer.</p>
       </div>
     </section>
 
