@@ -123,20 +123,16 @@ replace_once(
         VkSurfaceKHR made{};''',
     "Vulkan surface browser guard",
 )
-replace_once(
-    '''        *surface = reinterpret_cast<uint64_t>(made);
-        return true;
-    }
-
-    namespace''',
-    '''        *surface = reinterpret_cast<uint64_t>(made);
-        return true;
-#endif
-    }
-
-    namespace''',
-    "Vulkan surface guard end",
+import re
+text, surface_guard_count = re.subn(
+    r'(\\*surface = reinterpret_cast<uint64_t>\\(made\\);\\s*return true;)\\s*\\}',
+    r'\\1\\n#endif\\n    }',
+    text,
+    count=1,
 )
+if surface_guard_count == 0 and "#endif\\n    }\\n\\n    namespace" not in text:
+    raise SystemExit("upstream platform patch failed: cannot close Vulkan surface browser guard")
+
 
 replace_once(
     '        SDL_Window *g_window = nullptr;',
