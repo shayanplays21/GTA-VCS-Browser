@@ -169,5 +169,44 @@ replace_once(
     "WebGL2 context shutdown",
 )
 
+
+# The native launcher persists saves by writing ordinary files. In the browser those files
+# live on IDBFS, so flush them before the native launcher exits.
+main_path = root / "src/main.cpp"
+main_text = main_path.read_text(encoding="utf-8")
+main_include = '''#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
+
+'''
+if main_include not in main_text:
+    include_anchor = '#include "imgui.h"\n'
+    if include_anchor not in main_text:
+        raise SystemExit("upstream main patch failed: cannot find include insertion point")
+    main_text = main_text.replace(include_anchor, include_anchor + "\n" + main_include, 1)
+persist_anchor = '''        runtime.run();
+#if defined(PS2X_PGO_GEN)'''
+persist_patch = '''        runtime.run();
+#if defined(__EMSCRIPTEN__)
+        // IDBFS is asynchronous; Asyncify yields this worker until the save data is durable.
+        volatile int persistState = 0;
+        EM_ASM({
+            const statePtr = $0;
+            FS.syncfs(false, error => {
+                HEAP32[statePtr >> 2] = error ? -1 : 1;
+            });
+        }, &persistState);
+        while (persistState == 0)
+            emscripten_sleep(10);
+        if (persistState < 0)
+            std::fprintf(stderr, "[browser] failed to persist save data to IndexedDB\\\\n");
+#endif
+#if defined(PS2X_PGO_GEN)'''
+if persist_patch not in main_text:
+    if persist_anchor not in main_text:
+        raise SystemExit("upstream main patch failed: cannot find runtime.run persistence insertion point")
+    main_text = main_text.replace(persist_anchor, persist_patch, 1)
+main_path.write_text(main_text, encoding="utf-8")
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
