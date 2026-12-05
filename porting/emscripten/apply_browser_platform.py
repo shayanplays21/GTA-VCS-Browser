@@ -67,7 +67,11 @@ replace_once(
 replace_once(
     '''    void *nativeWindow()
     {
-#if defined(_WIN32)
+        if (!g_window)
+            return nullptr;
+#if defined(__EMSCRIPTEN__)
+        return g_window;
+#elif defined(_WIN32)
         return SDL_GetPointerProperty(SDL_GetWindowProperties(g_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
 #else
         return nullptr;
