@@ -82,7 +82,7 @@ namespace
         }
     }
 
-    GLenum glBlendFactor(BlendFactor f)
+    GLenum glBlendFactor(BlendFactor f, bool dualSource)
     {
         switch (f)
         {
@@ -93,8 +93,8 @@ namespace
         case BlendFactor::DstAlpha: return GL_DST_ALPHA;
         case BlendFactor::InvDstAlpha: return GL_ONE_MINUS_DST_ALPHA;
         // WebGL 2 implementations without EXT_blend_func_extended cannot use these factors.
-        case BlendFactor::Src1Alpha: return 0x8589; // GL_SRC1_ALPHA
-        case BlendFactor::InvSrc1Alpha: return 0x88FB; // GL_ONE_MINUS_SRC1_ALPHA
+        case BlendFactor::Src1Alpha: return dualSource ? 0x8589 : GL_SRC_ALPHA; // GL_SRC1_ALPHA
+        case BlendFactor::InvSrc1Alpha: return dualSource ? 0x88FB : GL_ONE_MINUS_SRC_ALPHA;
         case BlendFactor::Constant: return GL_CONSTANT_COLOR;
         case BlendFactor::InvConstant: return GL_ONE_MINUS_CONSTANT_COLOR;
         }
@@ -167,6 +167,14 @@ namespace
         {
             const auto *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
             m_adapter = renderer ? renderer : "WebGL 2";
+            GLint extensionCount = 0;
+            glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
+            for (GLint i = 0; i < extensionCount; ++i)
+            {
+                const auto *extension = reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
+                if (extension && std::strcmp(extension, "GL_EXT_blend_func_extended") == 0)
+                    m_dualSourceBlend = true;
+            }
             glGenFramebuffers(1, &m_framebuffer);
             glGenFramebuffers(1, &m_readFramebuffer);
             glGenFramebuffers(1, &m_drawFramebuffer);
@@ -447,8 +455,8 @@ namespace
             {
                 glEnable(GL_BLEND);
                 glBlendEquationSeparate(glBlendOp(p.desc.blend.colorOp), glBlendOp(p.desc.blend.alphaOp));
-                glBlendFuncSeparate(glBlendFactor(p.desc.blend.srcColor), glBlendFactor(p.desc.blend.dstColor),
-                                    glBlendFactor(p.desc.blend.srcAlpha), glBlendFactor(p.desc.blend.dstAlpha));
+                glBlendFuncSeparate(glBlendFactor(p.desc.blend.srcColor, m_dualSourceBlend), glBlendFactor(p.desc.blend.dstColor, m_dualSourceBlend),
+                                    glBlendFactor(p.desc.blend.srcAlpha, m_dualSourceBlend), glBlendFactor(p.desc.blend.dstAlpha, m_dualSourceBlend));
             }
             else glDisable(GL_BLEND);
             if (p.desc.depth.test) { glEnable(GL_DEPTH_TEST); glDepthFunc(glCompare(p.desc.depth.func)); }
@@ -552,7 +560,7 @@ namespace
         SDL_Window *m_window = nullptr;
         std::string m_adapter;
         uint32_t m_width = 0, m_height = 0, m_targetHeight = 0;
-        bool m_offscreen = false, m_index32 = false, m_ui = false;
+        bool m_offscreen = false, m_index32 = false, m_ui = false, m_dualSourceBlend = false;
         GLuint m_framebuffer = 0, m_readFramebuffer = 0, m_drawFramebuffer = 0;
         WebGLPipeline *m_pipeline = nullptr;
         WebGLBuffer *m_vertexBuffer = nullptr;
