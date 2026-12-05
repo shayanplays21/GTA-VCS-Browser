@@ -1,5 +1,5 @@
 const CACHE = "vcs-browser-shell-v2";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest"];
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./runtime-loader.js", "./runtime-worker.js", "./manifest.webmanifest"];
 
 async function isolatedResponse(response) {
   const headers = new Headers(response.headers);
