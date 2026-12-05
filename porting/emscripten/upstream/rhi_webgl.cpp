@@ -247,9 +247,10 @@ namespace
             auto &t = static_cast<WebGLTexture &>(base);
             if (t.renderbuffer) return false;
             glBindFramebuffer(GL_FRAMEBUFFER, m_readFramebuffer);
-            attachTexture(t.desc().format == Format::D32F ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0, t);
-            if (t.desc().format == Format::D32F) glReadBuffer(GL_NONE);
-            else glReadBuffer(GL_COLOR_ATTACHMENT0);
+            const bool depth = t.desc().format == Format::D32F;
+            attachTexture(depth ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0, t);
+            if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
+            else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
             if (rowPitch) glPixelStorei(GL_PACK_ROW_LENGTH, static_cast<GLint>(rowPitch / bytesPerPixel(t.desc().format)));
             glReadPixels(x, y, width, height, t.pixelFormat, t.pixelType, out);
             if (rowPitch) glPixelStorei(GL_PACK_ROW_LENGTH, 0);
@@ -263,11 +264,16 @@ namespace
         {
             auto &dst = static_cast<WebGLTexture &>(dstBase);
             auto &src = static_cast<WebGLTexture &>(srcBase);
+            const bool depth = src.desc().format == Format::D32F;
+            const GLenum attachment = depth ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0;
+            const GLbitfield mask = depth ? GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT;
             glBindFramebuffer(GL_READ_FRAMEBUFFER, m_readFramebuffer);
-            attachTexture(GL_COLOR_ATTACHMENT0, src);
+            attachTexture(attachment, src);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_drawFramebuffer);
-            attachTexture(GL_COLOR_ATTACHMENT0, dst);
-            glBlitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            attachTexture(attachment, dst);
+            if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
+            else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
+            glBlitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, mask, GL_NEAREST);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
@@ -275,12 +281,17 @@ namespace
         {
             auto &dst = static_cast<WebGLTexture &>(dstBase);
             auto &src = static_cast<WebGLTexture &>(srcBase);
+            const bool depth = src.desc().format == Format::D32F;
+            const GLenum attachment = depth ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0;
+            const GLbitfield mask = depth ? GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT;
             glBindFramebuffer(GL_READ_FRAMEBUFFER, m_readFramebuffer);
-            attachTexture(GL_COLOR_ATTACHMENT0, src);
+            attachTexture(attachment, src);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_drawFramebuffer);
-            attachTexture(GL_COLOR_ATTACHMENT0, dst);
+            attachTexture(attachment, dst);
+            if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
+            else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
             glBlitFramebuffer(0, 0, src.desc().width, src.desc().height, 0, 0,
-                              dst.desc().width, dst.desc().height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+                              dst.desc().width, dst.desc().height, mask, GL_NEAREST);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
