@@ -126,7 +126,6 @@ replace_once(
 replace_once(
     '''        *surface = reinterpret_cast<uint64_t>(made);
         return true;
-#endif
     }
 
     namespace''',
@@ -135,7 +134,7 @@ replace_once(
 #endif
     }
 
-    void pumpEvents''',
+    namespace''',
     "Vulkan surface guard end",
 )
 
