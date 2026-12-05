@@ -155,13 +155,13 @@ playButton.addEventListener("click", () => {
       if (message.type === "runtime-ready") {
         runtimeStatus.textContent = "WebAssembly runtime initialized. Loading Vice City Stories…";
       } else if (message.type === "error") {
-        runtimeStatus.textContent = "Runtime error: " + message.message;
-        playButton.disabled = false;
+        runtimeStatus.textContent = "Runtime error: " + message.message + " Reload the page before retrying.";
+        playButton.disabled = true;
       }
     });
   } catch (error) {
-    runtimeStatus.textContent = "Could not start the runtime: " + error.message;
-    playButton.disabled = false;
+    runtimeStatus.textContent = "Could not start the runtime: " + error.message + " Reload the page before retrying.";
+    playButton.disabled = true;
   }
 });
 
