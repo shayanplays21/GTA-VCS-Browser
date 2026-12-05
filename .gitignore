@@ -1,0 +1,6 @@
+# Private upstream checkout and generated game code
+/upstream/
+/web/runtime/
+/build/
+__pycache__/
+*.pyc
