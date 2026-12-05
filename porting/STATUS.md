@@ -7,12 +7,13 @@
 - [x] Checks the PS2 SYSTEM.CNF boot executable and supported USA v1.00 ELF SHA-1.
 - [x] Emscripten / WebGL 2 toolchain baseline added under `porting/emscripten/`.
 - [x] Upstream platform, RHI, renderer, and generated-code build boundaries inspected.
+- [x] Initial Emscripten SDL3 platform adaptation applied and `vcs_platform` library compiled successfully in CI.
 
 ## What does not work yet
 
 - [ ] The gothamor/gta-vcs-recomp runtime does not compile to a playable WebAssembly build here.
 - [ ] No VCS game code is executed by this site.
-- [ ] No browser platform implementation exists yet.
+- [ ] Browser platform work is partial: SDL3 window/context adaptation compiles, but browser frame scheduling, input, audio, and lifecycle are not yet verified.
 - [ ] No WebGL 2 RHI or GLSL ES shader pipeline exists yet.
 - [ ] Browser ISO streaming and persistent save integration are not implemented.
 - [ ] GTA VCS compatibility has not been verified in the external TabStationToo emulator.
