@@ -508,7 +508,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_key(int key, int down)
 
 '''
 if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text:
-    end = platform_text.rfind("\\n}\\n")
+    end = platform_text.rfind("}")
     if end < 0:
         raise SystemExit("upstream SDL platform patch failed: namespace closing brace not found")
     platform_text = platform_text[:end] + web_key_fn + platform_text[end:]
