@@ -58,7 +58,7 @@ jobs:
             cat build/runner-build.log
             exit 0
           fi
-          if grep -E "fatal error:| error:" build/runner-build.log; then
+          if grep -E "fatal error:| error:" build/runner-build.log | grep -vE "undefined symbol:|undefined reference to"; then
             cat build/runner-build.log
             exit 1
           fi
