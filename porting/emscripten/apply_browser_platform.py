@@ -135,5 +135,41 @@ replace_once(
     void pumpEvents''',
     "Vulkan surface guard end",
 )
+
+replace_once(
+    '        SDL_Window *g_window = nullptr;',
+    '        SDL_Window *g_window = nullptr;\n#if defined(__EMSCRIPTEN__)\n        SDL_GLContext g_glContext = nullptr;\n#endif',
+    "WebGL2 context state",
+)
+replace_once(
+    '''        g_hiddenWindow = desc.hidden;''',
+    '''#if defined(__EMSCRIPTEN__)
+        g_glContext = SDL_GL_CreateContext(g_window);
+        if (!g_glContext || !SDL_GL_MakeCurrent(g_window, g_glContext))
+        {
+            std::fprintf(stderr, "[platform] WebGL2 context creation failed: %s\\n", SDL_GetError());
+            if (g_glContext) SDL_GL_DestroyContext(g_glContext);
+            g_glContext = nullptr;
+            SDL_DestroyWindow(g_window);
+            g_window = nullptr;
+            return false;
+        }
+#endif
+        g_hiddenWindow = desc.hidden;''',
+    "WebGL2 context creation",
+)
+replace_once(
+    '''        if (g_window)
+            SDL_DestroyWindow(g_window);''',
+    '''#if defined(__EMSCRIPTEN__)
+        if (g_glContext)
+            SDL_GL_DestroyContext(g_glContext);
+        g_glContext = nullptr;
+#endif
+        if (g_window)
+            SDL_DestroyWindow(g_window);''',
+    "WebGL2 context shutdown",
+)
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
