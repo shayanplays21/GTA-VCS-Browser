@@ -208,5 +208,39 @@ if persist_patch not in main_text:
     main_text = main_text.replace(persist_anchor, persist_patch, 1)
 main_path.write_text(main_text, encoding="utf-8")
 
+
+# The upstream release-mode helper assumes an x86 or ARM desktop CPU. WebAssembly
+# uses its SIMD128 vector target for the PS2's SSE-compatible intrinsics instead.
+release_path = root / "third_party/PS2Recomp/ps2xRuntime/cmake/ReleaseMode.cmake"
+release_text = release_path.read_text(encoding="utf-8")
+release_text = release_text.replace(
+    '''elseif(PS2X_CPU STREQUAL "ARM64")
+    # [gta-recomp] macOS on Apple Silicon''',
+    '''elseif(PS2X_CPU STREQUAL "WASM")
+    set(_ps2x_arch_msvc "")
+    set(_ps2x_arch_clang "-msimd128")
+elseif(PS2X_CPU STREQUAL "ARM64")
+    # [gta-recomp] macOS on Apple Silicon'''
+)
+release_text = release_text.replace(
+    '''function(EnableFastReleaseMode TargetName)
+    message("> Enabling optimization for: \${TargetName}")''',
+    '''function(EnableFastReleaseMode TargetName)
+    message("> Enabling optimization for: \${TargetName}")
+    if(EMSCRIPTEN)
+        target_compile_options(\${TargetName} PRIVATE
+            $<$<CONFIG:Release>:-O2 -DNDEBUG -msimd128 -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-stack-protector>
+        )
+        return()
+    endif()'''
+)
+release_text = release_text.replace(
+    'PS2X_CPU=\${PS2X_CPU}: AVX2, AVX, SSE4 or ARM64',
+    'PS2X_CPU=\${PS2X_CPU}: AVX2, AVX, SSE4, WASM or ARM64'
+)
+if release_text == release_path.read_text(encoding="utf-8"):
+    raise SystemExit("upstream release-mode patch failed: no Emscripten CPU branch was inserted")
+release_path.write_text(release_text, encoding="utf-8")
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
