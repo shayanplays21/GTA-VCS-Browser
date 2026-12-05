@@ -12,6 +12,8 @@ self.onmessage = event => {
 
   self.Module = {
     canvas,
+    mainScriptUrlOrBlob: new URL("./runtime/vcs.js", self.location.href).href,
+    locateFile: (path, prefix) => new URL("./runtime/" + path, self.location.href).href,
     arguments: ["/disc/" + file.name],
     print: (...args) => self.postMessage({ type: "log", message: args.join(" ") }),
     printErr: (...args) => self.postMessage({ type: "log", message: args.join(" ") }),
