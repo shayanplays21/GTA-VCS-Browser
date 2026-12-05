@@ -1,0 +1,37 @@
+# Emscripten port work
+
+This directory is the start of the **native recompilation** browser port. It is not a playable build yet.
+
+## Build target and constraints
+
+- Source of truth: [gothamor/gta-vcs-recomp](https://github.com/gothamor/gta-vcs-recomp).
+- Browser compiler: Emscripten / Clang, C++20.
+- First graphics target: WebGL 2. The existing D3D11, Vulkan and Metal backends cannot run in a browser.
+- First threading target: single-threaded. GitHub Pages cannot set arbitrary COOP/COEP headers, so a pthread/SharedArrayBuffer build cannot be assumed to work there.
+- Game data remains user-supplied. The upstream recompiler expects the user's own USA PS2 executable to generate the EE C++ and VU1 code. Never commit those generated files, an ISO, an ELF, BIOS files, or extracted assets.
+
+## What the upstream source actually needs
+
+The upstream root build adds `src/platform`, `src/rhi`, and `src/render` only when generated game code exists. The current platform implementation is SDL3 + Dear ImGui. The current RHI selects D3D11, Vulkan, Metal, or Null; there is no WebGL backend. The renderer's shader build currently emits DXBC, SPIR-V, or MSL, so WebGL needs a GLSL ES shader path as well.
+
+A correct browser port therefore needs all of the following before it can boot the game:
+
+1. Make the SDL3 platform implementation Emscripten-safe (browser event loop, keyboard/gamepad/touch input, WebAudio output, no desktop window-placement or Vulkan surface assumptions).
+2. Implement a real WebGL 2 RHI for every operation in `src/rhi/rhi.h`: textures, buffers, samplers, pipelines, render passes, copies, readback, swap/present, and ImGui rendering.
+3. Add HLSL-to-GLSL-ES shader translation and compile-time shader headers for every shader in `src/render/shaders/shaders.txt`.
+4. Adapt ISO access and persistent saves to browser file handles / IndexedDB. Do not copy a multi-gigabyte ISO into a single JS buffer.
+5. Replace desktop frame pacing and shutdown assumptions with Emscripten's main-loop model.
+6. Build with a user-provided generated-code directory, then test boot, world rendering, movies, audio, input, missions, and save/load in a real browser.
+
+## Toolchain
+
+`wasm-toolchain.cmake` sets the initial single-threaded WebGL 2 compilation flags. It is intentionally not wired into the upstream runtime yet: doing so without the WebGL RHI and shader path would produce a non-rendering or non-linking executable, not a playable game.
+
+## Current milestone
+
+- [x] Identify upstream host/RHI boundaries and native-only assumptions.
+- [x] Add an Emscripten toolchain baseline (WebGL 2, growable memory, no pthreads).
+- [ ] Add Emscripten platform implementation.
+- [ ] Add WebGL 2 RHI and GLSL ES shader pipeline.
+- [ ] Browser ISO streaming and IndexedDB save storage.
+- [ ] Build with privately generated VCS code and reach gameplay.
