@@ -130,13 +130,13 @@ def main():
 
             # C++ header consumed by the WebGL RHI; keep the source NUL-terminated.
             header_path = args.out / header
-            payload = glsl.encode("utf-8") + b"\\0"
+            payload = glsl.encode("utf-8") + b"\0"
             lines = ["#pragma once", f"static const char {name}_webgl[] ="]
             for offset in range(0, len(payload), 16):
                 chunk = payload[offset:offset + 16]
-                lines.append('    "' + "".join(f"\\\\x{byte:02x}" for byte in chunk) + '"')
+                lines.append('    "' + "".join(f"\\x{byte:02x}" for byte in chunk) + '"')
             lines[-1] += ";"
-            header_path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+            header_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             converted += 1
 
     print(f"Compiled and converted {converted} non-dual-source shaders to GLSL ES 3.00.")
