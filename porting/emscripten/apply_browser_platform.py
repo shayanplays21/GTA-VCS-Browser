@@ -459,5 +459,62 @@ if "__EMSCRIPTEN__" not in host_text:
     raise SystemExit("upstream host helper patch failed: WebAssembly fenv branch missing")
 host_std.write_text(host_text, encoding="utf-8")
 
+
+# Main-thread keyboard/touch events are forwarded into the worker's SDL input snapshot.
+platform_path = root / "src/platform/platform_sdl3.cpp"
+platform_text = platform_path.read_text(encoding="utf-8")
+platform_text = platform_text.replace(
+    '''#include <vector>
+
+namespace platform''',
+    '''#include <vector>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
+
+namespace platform'''
+)
+platform_text = platform_text.replace(
+    '''        std::array<std::atomic<bool>, KEY_COUNT> g_keys{};
+        std::array<bool, KEY_COUNT> g_keysPrev{};''',
+    '''        std::array<std::atomic<bool>, KEY_COUNT> g_keys{};
+#if defined(__EMSCRIPTEN__)
+        std::array<std::atomic<bool>, KEY_COUNT> g_webKeys{};
+#endif
+        std::array<bool, KEY_COUNT> g_keysPrev{};'''
+)
+platform_text = platform_text.replace(
+    '''        for (const ScanKey &k : scanKeys())
+            if (k.scancode < count && state[k.scancode])
+                now[k.key] = true;''',
+    '''        for (const ScanKey &k : scanKeys())
+            if (k.scancode < count && state[k.scancode])
+                now[k.key] = true;
+#if defined(__EMSCRIPTEN__)
+        for (int k = 1; k < KEY_COUNT; ++k)
+            if (g_webKeys[k].load(std::memory_order_relaxed))
+                now[k] = true;
+#endif'''
+)
+web_key_fn = '''
+#if defined(__EMSCRIPTEN__)
+// Called by the page/worker bridge for physical keyboard and virtual touch buttons.
+extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_key(int key, int down)
+{
+    if (key > 0 && key < platform::KEY_COUNT)
+        platform::g_webKeys[key].store(down != 0, std::memory_order_relaxed);
+}
+#endif
+
+'''
+if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text:
+    end = platform_text.rfind("\\n}\\n")
+    if end < 0:
+        raise SystemExit("upstream SDL platform patch failed: namespace closing brace not found")
+    platform_text = platform_text[:end] + web_key_fn + platform_text[end:]
+if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text or "g_webKeys" not in platform_text:
+    raise SystemExit("upstream SDL platform patch failed: web input bridge was not inserted")
+platform_path.write_text(platform_text, encoding="utf-8")
+
 path.write_text(text, encoding="utf-8")
 print("Applied Emscripten SDL3 platform guards.")
