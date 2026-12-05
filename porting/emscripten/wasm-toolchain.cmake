@@ -11,8 +11,8 @@ include("${_vcs_emscripten_toolchain}")
 
 # The first browser renderer target is intended to be WebGL 2. Do not enable Vulkan,
 # D3D11, Metal, pthreads, or SharedArrayBuffer in this browser configuration.
-set(CMAKE_C_FLAGS_INIT "-fexceptions")
-set(CMAKE_CXX_FLAGS_INIT "-fexceptions")
+set(CMAKE_C_FLAGS_INIT "-fexceptions -pthread")
+set(CMAKE_CXX_FLAGS_INIT "-fexceptions -pthread")
 
 set(_vcs_web_link_flags
     "-sALLOW_MEMORY_GROWTH=1"
@@ -23,6 +23,11 @@ set(_vcs_web_link_flags
     "-sMAX_WEBGL_VERSION=2"
     "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap"
     "-sNO_EXIT_RUNTIME=1"
+    "-pthread"
+    "-sPTHREAD_POOL_SIZE=4"
+    "-sPTHREAD_POOL_SIZE_STRICT=0"
+    "-sASYNCIFY=1"
+    "-sFORCE_FILESYSTEM=1"
 )
 string(JOIN " " _vcs_web_link_flags_string ${_vcs_web_link_flags})
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${_vcs_web_link_flags_string}")
