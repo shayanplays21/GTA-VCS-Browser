@@ -3,6 +3,9 @@
 
 #include <SDL3/SDL.h>
 #include <GLES3/gl3.h>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/html5.h>
+#endif
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 
@@ -165,6 +168,12 @@ namespace
         explicit WebGLDevice(const DeviceDesc &desc) : m_window(static_cast<SDL_Window *>(desc.nativeWindow)),
             m_width(desc.width), m_height(desc.height), m_offscreen(desc.offscreen)
         {
+#if defined(__EMSCRIPTEN__)
+            const EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_get_current_context();
+            emscripten_webgl_enable_extension(context, "EXT_color_buffer_float");
+            emscripten_webgl_enable_extension(context, "OES_texture_float_linear");
+            emscripten_webgl_enable_extension(context, "EXT_blend_func_extended");
+#endif
             const auto *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
             m_adapter = renderer ? renderer : "WebGL 2";
             GLint extensionCount = 0;
