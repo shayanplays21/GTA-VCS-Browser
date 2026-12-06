@@ -465,6 +465,18 @@ if "__EMSCRIPTEN__" not in host_text:
     raise SystemExit("upstream host helper patch failed: WebAssembly fenv branch missing")
 host_std.write_text(host_text, encoding="utf-8")
 
+# Generated function declarations must win over the runtime's fallback header.
+runner_cmake = root / "third_party/PS2Recomp/ps2xRuntime/CMakeLists.txt"
+runner_text = runner_cmake.read_text(encoding="utf-8")
+runner_old = 'target_include_directories(ps2EntryRunner PRIVATE "${PS2X_RUNNER_SOURCE_DIR}")'
+runner_new = 'target_include_directories(ps2EntryRunner BEFORE PRIVATE "${PS2X_RUNNER_SOURCE_DIR}")'
+if runner_new not in runner_text:
+    if runner_old not in runner_text:
+        raise SystemExit("upstream runner CMake patch failed: generated include directory not found")
+    runner_text = runner_text.replace(runner_old, runner_new, 1)
+runner_cmake.write_text(runner_text, encoding="utf-8")
+
+
 
 # Main-thread keyboard/touch events are forwarded into the worker's SDL input snapshot.
 platform_path = root / "src/platform/platform_sdl3.cpp"
