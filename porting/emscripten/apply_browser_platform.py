@@ -476,6 +476,70 @@ if runner_new not in runner_text:
     runner_text = runner_text.replace(runner_old, runner_new, 1)
 runner_cmake.write_text(runner_text, encoding="utf-8")
 
+# Keep the recomp's top-left texture convention when sampling WebGL render targets.
+def patch_upstream_file(relative, old, new, label):
+    target = root / relative
+    source = target.read_text(encoding="utf-8")
+    if new not in source:
+        if old not in source:
+            raise SystemExit(f"upstream {label} patch failed: source anchor not found")
+        source = source.replace(old, new, 1)
+        target.write_text(source, encoding="utf-8")
+
+gs_draw = root / "src/render/shaders/gs_draw.hlsl"
+gs_draw_text = gs_draw.read_text(encoding="utf-8")
+gs_draw_old = '''    if (atstArefAfailRt.w == 1)
+        at = int2((float2(t) + rtOrigin.xy + 0.5) * rtScale2());
+    return tex.Load(int3(at, 0)) * 255.0;'''
+gs_draw_new = '''    if (atstArefAfailRt.w == 1)
+        at = int2((float2(t) + rtOrigin.xy + 0.5) * rtScale2());
+    if (atstArefAfailRt.w != 0)
+    {
+        uint texWidth, texHeight;
+        tex.GetDimensions(texWidth, texHeight);
+        at.y = int(texHeight) - 1 - at.y;
+    }
+    return tex.Load(int3(at, 0)) * 255.0;'''
+if gs_draw_new not in gs_draw_text:
+    if gs_draw_old not in gs_draw_text:
+        raise SystemExit("upstream GS shader patch failed: fetchTexel anchor not found")
+    gs_draw_text = gs_draw_text.replace(gs_draw_old, gs_draw_new, 1)
+gs_draw_old = '''    const int2 at = clamp(c, lo, max(lo, hi));
+    return tex.Load(int3(at, 0)) * 255.0;'''
+gs_draw_new = '''    int2 at = clamp(c, lo, max(lo, hi));
+    uint texWidth, texHeight;
+    tex.GetDimensions(texWidth, texHeight);
+    at.y = int(texHeight) - 1 - at.y;
+    return tex.Load(int3(at, 0)) * 255.0;'''
+if gs_draw_new not in gs_draw_text:
+    if gs_draw_old not in gs_draw_text:
+        raise SystemExit("upstream GS shader patch failed: fetchRtFull anchor not found")
+    gs_draw_text = gs_draw_text.replace(gs_draw_old, gs_draw_new, 1)
+gs_draw_old = '''            sum += tex.Load(int3(x, y, 0)) * w;'''
+gs_draw_new = '''            sum += tex.Load(int3(x, int(th) - 1 - y, 0)) * w;'''
+if gs_draw_new not in gs_draw_text:
+    if gs_draw_old not in gs_draw_text:
+        raise SystemExit("upstream GS shader patch failed: filtered RT read anchor not found")
+    gs_draw_text = gs_draw_text.replace(gs_draw_old, gs_draw_new, 1)
+gs_draw.write_text(gs_draw_text, encoding="utf-8")
+
+patch_upstream_file(
+    "src/render/shaders/gs_util.hlsl",
+    '''    const float4 t = source.Sample(sourceSampler, i.uv);''',
+    '''    float2 uv = i.uv;
+    if (params.z > 0.5) uv.y = 1.0 - uv.y;
+    const float4 t = source.Sample(sourceSampler, uv);''',
+    "GS blit shader"
+)
+patch_upstream_file(
+    "third_party/PS2Recomp/ps2xRuntime/src/lib/gs/gs_hw.cpp",
+    '''            q.params[1] = opaque ? 1.0f : 0.0f;''',
+    '''            q.params[1] = opaque ? 1.0f : 0.0f;
+            q.params[2] = (src.desc().usage & rhi::UsageRenderTarget) != 0 ? 1.0f : 0.0f;''',
+    "GS render-target orientation"
+)
+
+
 
 
 # Main-thread keyboard/touch events are forwarded into the worker's SDL input snapshot.
