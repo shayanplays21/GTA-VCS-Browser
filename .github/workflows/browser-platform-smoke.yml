@@ -91,7 +91,7 @@ jobs:
           if not makefile.is_file():
               raise SystemExit(f"Missing generated makefile: {makefile}")
           text = makefile.read_text()
-          objects = sorted(set(re.findall(r"^(CMakeFiles/ps2EntryRunner\.dir/[^:\\n]+\\.o):", text, re.M)))
+          objects = sorted(set(re.findall(r"^(CMakeFiles/ps2EntryRunner\.dir/.+?\.o):", text, re.M)))
           if not objects:
               raise SystemExit("No launcher object compilation rules found")
           print(f"Compiling {len(objects)} launcher object files; intentionally skipping the final link.")
