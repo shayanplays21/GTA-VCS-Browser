@@ -24,7 +24,7 @@
 
     <section class="panel" aria-labelledby="build-title">
       <div class="panel-head"><div><p class="eyebrow">BROWSER PORT STATUS</p><h2 id="build-title">WebAssembly bring-up</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
-      <p class="muted">The SDL3 browser platform, WebGL 2 RHI, GLSL ES 3.00 shaders, and PS2 runtime core now compile as WebAssembly in CI. The worker loader is wired for lazy ISO reads and IndexedDB saves; launcher integration and a real browser boot still need testing.</p>
+      <p class="muted">The SDL3 browser platform, WebGL 2 RHI, GLSL ES 3.00 shaders, and PS2 runtime core now compile as WebAssembly in CI. The worker loader is wired for lazy ISO reads and IndexedDB saves, with keyboard/touch forwarding and a graceful save-on-stop path; launcher integration and a real browser boot still need testing.</p>
       <div class="progress"><span style="width:62.5%"></span></div>
       <div class="progress-label"><span>Port infrastructure</span><strong>5 / 8</strong></div>
       <ul class="milestones">
@@ -34,7 +34,8 @@
         <li class="done">Compile WebGL 2 RHI and GLSL ES 3.00 shaders</li>
         <li class="done">Compile PS2 runtime core with WebAssembly SIMD128</li>
         <li class="done">Wire worker-based lazy ISO and IndexedDB save storage</li>
-        <li>Finish browser events, input, audio, and main-loop lifecycle</li>
+        <li class="done">Add keyboard/touch input bridge and graceful stop/save handoff</li>
+        <li>Finish browser audio, frame pacing, resizing, and event lifecycle</li>
         <li>Compile the launcher with private generated game code</li>
         <li>Boot and verify gameplay in a real browser</li>
       </ul>
