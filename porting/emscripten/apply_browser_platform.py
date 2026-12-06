@@ -504,6 +504,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_key(int key, int down)
     if (key > 0 && key < KEY_COUNT)
         g_webKeys[key].store(down != 0, std::memory_order_relaxed);
 }
+
+extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_quit()
+{
+    g_quit = true;
+}
 #endif
 
 '''
