@@ -6,7 +6,7 @@
 #game-stage{margin-top:18px}
 #game-canvas{display:block;width:100%;height:auto;aspect-ratio:10/7;background:#000;border:1px solid var(--line);border-radius:8px;touch-action:none}
 
-#game-stage{position:relative}
+.game-display{position:relative}
 .touch-controls{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:12px;pointer-events:none}
 .touch-controls[hidden]{display:none}
 .touch-cluster{display:grid;grid-template-columns:repeat(2,minmax(38px,48px));gap:6px;pointer-events:auto}
