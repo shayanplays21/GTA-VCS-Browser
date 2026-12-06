@@ -85,18 +85,20 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
-          build = Path("build/browser-platform/third_party/PS2Recomp/ps2xRuntime")
-          makefile = build / "CMakeFiles/ps2EntryRunner.dir/build.make"
-          if not makefile.is_file():
-              raise SystemExit(f"Missing generated makefile: {makefile}")
-          text = makefile.read_text()
-          objects = sorted(set(re.findall(r"^(CMakeFiles/ps2EntryRunner\.dir/.+?\.o):", text, re.M)))
-          if not objects:
-              raise SystemExit("No launcher object compilation rules found")
-          print(f"Compiling {len(objects)} launcher object files; intentionally skipping the final link.")
-          import subprocess
-          subprocess.run(["make", "-C", str(build), "-j2", *objects], check=True)
+          import json, shlex, subprocess
+          database = Path("build/browser-platform/compile_commands.json")
+          if not database.is_file():
+              raise SystemExit(f"Missing compilation database: {database}")
+          entries = json.loads(database.read_text())
+          launcher = [entry for entry in entries
+                      if "ps2EntryRunner.dir" in entry.get("output", "")
+                      or "ps2EntryRunner.dir" in entry.get("command", "")]
+          if not launcher:
+              raise SystemExit("No ps2EntryRunner compile commands found in compile_commands.json")
+          print(f"Compiling {len(launcher)} launcher translation units; intentionally skipping the final link.")
+          for entry in launcher:
+              command = entry.get("arguments") or shlex.split(entry["command"])
+              subprocess.run(command, cwd=entry["directory"], check=True)
           PY
 
       - name: Preserve launcher build diagnostics
