@@ -523,7 +523,21 @@ if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text:
     if end < 0:
         raise SystemExit("upstream SDL platform patch failed: namespace closing brace not found")
     platform_text = platform_text[:end] + web_key_fn + platform_text[end:]
-if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text or "g_webKeys" not in platform_text:
+elif "EMSCRIPTEN_KEEPALIVE void vcs_web_quit" not in platform_text:
+    quit_fn = '''
+#if defined(__EMSCRIPTEN__)
+extern "C" EMSCRIPTEN_KEEPALIVE void vcs_web_quit()
+{
+    g_quit = true;
+}
+#endif
+
+'''
+    end = platform_text.rfind("}")
+    if end < 0:
+        raise SystemExit("upstream SDL platform patch failed: namespace closing brace not found")
+    platform_text = platform_text[:end] + quit_fn + platform_text[end:]
+if "EMSCRIPTEN_KEEPALIVE void vcs_web_key" not in platform_text or "EMSCRIPTEN_KEEPALIVE void vcs_web_quit" not in platform_text or "g_webKeys" not in platform_text:
     raise SystemExit("upstream SDL platform patch failed: web input bridge was not inserted")
 platform_path.write_text(platform_text, encoding="utf-8")
 
