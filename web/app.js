@@ -1,5 +1,12 @@
 const picker = document.querySelector("#game-file");
 const status = document.querySelector("#file-status");
+const playButton = document.querySelector("#play-game");
+const stopButton = document.querySelector("#stop-game");
+const runtimeStatus = document.querySelector("#runtime-status");
+const gameStage = document.querySelector("#game-stage");
+const gameCanvas = document.querySelector("#game-canvas");
+const touchControls = document.querySelector("#touch-controls");
+let verifiedFile = null;
 const EXPECTED_BOOT = "SLUS_215.90";
 const EXPECTED_SHA1 = "d1832508caf0990c2291c0f255c96a889cce9f88";
 const SECTOR = 2048;
@@ -98,23 +105,117 @@ async function verifyVcsIso(file) {
   return { boot, executableBytes: elf.size };
 }
 
+async function hasLocalRuntime() {
+  try {
+    const [js, wasm] = await Promise.all([
+      fetch("./runtime/vcs.js", { method: "HEAD", cache: "no-store" }),
+      fetch("./runtime/vcs.wasm", { method: "HEAD", cache: "no-store" })
+    ]);
+    return js.ok && wasm.ok;
+  } catch {
+    return false;
+  }
+}
+
 picker.addEventListener("change", async () => {
   const file = picker.files?.[0];
+  verifiedFile = null;
+  playButton.disabled = true;
   if (!file) {
     status.textContent = "No file selected.";
+    runtimeStatus.textContent = "Select a supported ISO to continue.";
     return;
   }
   status.textContent = "Inspecting ISO structure locally…";
+  runtimeStatus.textContent = "Checking for the private WebAssembly runtime…";
   try {
     const result = await verifyVcsIso(file);
-    status.textContent = `Verified: supported GTA Vice City Stories USA v1.00 · ${(file.size / 1024 ** 3).toFixed(2)} GB · executable ${result.boot}. The file stayed on this device. The playable WASM runtime is still under development.`;
+    verifiedFile = file;
+    status.textContent = `Verified: supported GTA Vice City Stories USA v1.00 · ${(file.size / 1024 ** 3).toFixed(2)} GB · executable ${result.boot}. The file stayed on this device.`;
+    const available = await hasLocalRuntime();
+    if (!available) {
+      runtimeStatus.textContent = "ISO verified. Build your private runtime with porting/emscripten/build_browser.py; the game binary is not hosted in this repository.";
+    } else if (!window.crossOriginIsolated) {
+      runtimeStatus.textContent = "The isolation service worker is activating. Reload the page, select the ISO again, then launch.";
+    } else {
+      runtimeStatus.textContent = "Private runtime found. Ready to launch.";
+      playButton.disabled = false;
+    }
   } catch (error) {
     status.textContent = "ISO check failed: " + error.message;
+    runtimeStatus.textContent = "Choose a supported USA v1.00 disc image.";
+  }
+});
+
+touchControls.querySelectorAll("[data-vcs-key]").forEach(button => {
+  const key = Number(button.dataset.vcsKey);
+  const press = event => {
+    event.preventDefault();
+    button.setPointerCapture?.(event.pointerId);
+    window.VCSBrowserRuntime?.pressKey(key, button);
+  };
+  const release = event => {
+    event.preventDefault();
+    window.VCSBrowserRuntime?.releaseKey(key, button);
+  };
+  button.addEventListener("pointerdown", press);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+  button.addEventListener("contextmenu", event => event.preventDefault());
+});
+
+playButton.addEventListener("click", () => {
+  if (!verifiedFile || !window.crossOriginIsolated || !window.VCSBrowserRuntime) return;
+  playButton.disabled = true;
+  gameStage.hidden = false;
+  touchControls.hidden = false;
+  runtimeStatus.textContent = "Starting the native recompilation in a browser worker…";
+  try {
+    window.VCSBrowserRuntime.start(verifiedFile, gameCanvas, message => {
+      if (message.type === "runtime-ready") {
+        runtimeStatus.textContent = "WebAssembly runtime initialized. Loading Vice City Stories…";
+        stopButton.hidden = false;
+      } else if (message.type === "runtime-exited") {
+        runtimeStatus.textContent = "Game closed and save data synchronized to this browser. Reload the page to play again.";
+        touchControls.hidden = true;
+        stopButton.hidden = true;
+      } else if (message.type === "error") {
+        runtimeStatus.textContent = "Runtime error: " + message.message + " Reload the page before retrying.";
+        touchControls.hidden = true;
+        stopButton.hidden = true;
+        playButton.disabled = true;
+      }
+    });
+  } catch (error) {
+    runtimeStatus.textContent = "Could not start the runtime: " + error.message + " Reload the page before retrying.";
+    playButton.disabled = true;
   }
 });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  let isolationReloaded = false;
+  const reloadForIsolation = () => {
+    if (window.crossOriginIsolated || isolationReloaded || sessionStorage.getItem("vcs-coi-reload") === "1") return;
+    isolationReloaded = true;
+    sessionStorage.setItem("vcs-coi-reload", "1");
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", reloadForIsolation);
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+      if (!window.crossOriginIsolated && navigator.serviceWorker.controller) reloadForIsolation();
+      if (window.crossOriginIsolated) sessionStorage.removeItem("vcs-coi-reload");
+    } catch (error) {
+      console.warn("Cross-origin isolation service worker could not start:", error);
+    }
   });
 }
+
+stopButton.addEventListener("click", () => {
+  stopButton.disabled = true;
+  runtimeStatus.textContent = "Closing the game and saving to IndexedDB…";
+  window.VCSBrowserRuntime?.stop();
+});

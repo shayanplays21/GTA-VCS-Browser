@@ -4,55 +4,90 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10151b">
-  <meta name="description" content="Experimental browser player for your own GTA Vice City Stories game image.">
+  <meta name="description" content="Browser port of the GTA Vice City Stories native recompilation.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
-  <title>GTA VCS Browser</title>
+  <title>GTA VCS Recomp · Browser Port</title>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">V</span><div><strong>VICE CITY STORIES</strong><small>BROWSER PROJECT</small></div></div>
-      <span class="status"><i></i> EXPERIMENTAL</span>
+      <div class="brand"><span class="brand-mark">V</span><div><strong>VICE CITY STORIES</strong><small>RECOMP · WEB PORT</small></div></div>
+      <span class="status"><i></i> IN DEVELOPMENT</span>
     </header>
 
     <section class="hero">
-      <p class="eyebrow">GTA VICE CITY STORIES · BROWSER PROJECT</p>
-      <h1>Your story.<br><em>Your browser.</em></h1>
-      <p class="intro">Bring your own game image and try the experimental browser PS2 player. No game files are hosted here.</p>
-    </section>
-
-    <section class="panel play-panel" aria-labelledby="play-title">
-      <div class="panel-head"><div><p class="eyebrow">PLAY NOW · EXPERIMENTAL</p><h2 id="play-title">Launch the browser PS2 player</h2></div><span class="pill">EXTERNAL PLAYER</span></div>
-      <p class="muted">This opens TabStationToo, an independent PCSX2-to-WebAssembly project. Choose your own PS2 BIOS and Vice City Stories disc image there, then boot the disc. The emulator reads your files in your browser.</p>
-      <a class="launch-button" href="https://tabstationtoo.github.io/TabStationToo/" target="_blank" rel="noopener noreferrer">Open PS2 player <span>↗</span></a>
-      <p class="fineprint">Important: this is a separate emulator, not the gothamor/gta-vcs-recomp code. GTA VCS has not been verified in this browser build. It is designed for desktop Chrome or Edge; phones are not supported by that project yet. You may need to provide a BIOS dumped from your own PS2.</p>
+      <p class="eyebrow">GTA VICE CITY STORIES · NATIVE RECOMPILATION</p>
+      <h1>The original recomp.<br><em>In your browser.</em></h1>
+      <p class="intro">This project is targeting the actual gothamor/gta-vcs-recomp runtime compiled for WebAssembly—not a PS2 emulator.</p>
     </section>
 
     <section class="panel" aria-labelledby="build-title">
-      <div class="panel-head"><div><p class="eyebrow">OUR NATIVE RECOMP PORT</p><h2 id="build-title">Browser recompilation status</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
-      <p class="muted">The original GTA VCS recompilation is a native C++ application. Its browser platform layer, WebAssembly build, graphics backend, and audio integration have not been implemented. The separate player above is a temporary way to try PS2 browser emulation while this port is developed.</p>
-      <div class="progress"><span></span></div>
-      <div class="progress-label"><span>Project shell and local disc preflight</span><strong>2 / 5</strong></div>
+      <div class="panel-head"><div><p class="eyebrow">BROWSER PORT STATUS</p><h2 id="build-title">WebAssembly bring-up</h2></div><span class="pill">NOT PLAYABLE YET</span></div>
+      <p class="muted">The SDL3 browser platform, WebGL 2 RHI, GLSL ES 3.00 shaders, and PS2 runtime core now compile as WebAssembly in CI. The worker loader is wired for lazy ISO reads and IndexedDB saves, with keyboard/touch forwarding and a graceful save-on-stop path; launcher integration and a real browser boot still need testing.</p>
+      <div class="progress"><span style="width:62.5%"></span></div>
+      <div class="progress-label"><span>Port infrastructure</span><strong>5 / 8</strong></div>
       <ul class="milestones">
-        <li class="done">Project shell and deployment</li>
-        <li class="done">Local USA disc verification</li>
-        <li>WebAssembly core integration</li>
-        <li>Browser graphics and audio</li>
-        <li>Game controls and persistent saves</li>
+        <li class="done">Inspect and map upstream native platform / renderer</li>
+        <li class="done">Add Emscripten toolchain baseline</li>
+        <li class="done">Compile SDL3 browser platform</li>
+        <li class="done">Compile WebGL 2 RHI and GLSL ES 3.00 shaders</li>
+        <li class="done">Compile PS2 runtime core with WebAssembly SIMD128</li>
+        <li class="done">Wire worker-based lazy ISO and IndexedDB save storage</li>
+        <li class="done">Add keyboard/touch input bridge and graceful stop/save handoff</li>
+        <li>Finish browser audio, frame pacing, resizing, and event lifecycle</li>
+        <li>Compile the launcher with private generated game code</li>
+        <li>Boot and verify gameplay in a real browser</li>
       </ul>
+      <p class="fineprint">No fake Play button: this page will only offer launch when the recomp browser build can actually start the game.</p>
     </section>
 
     <section class="panel data-panel">
       <div class="panel-head"><div><p class="eyebrow">LOCAL GAME DATA</p><h2>Verify your game image</h2></div></div>
-      <p class="muted">Select your own PS2 USA Vice City Stories ISO. This page checks its ISO structure, SYSTEM.CNF boot ID, and executable SHA-1 against the supported USA v1.00 build. The file is read locally and never uploaded.</p>
+      <p class="muted">Select your own PS2 USA Vice City Stories ISO. This checks its ISO structure, SYSTEM.CNF boot ID, and executable SHA-1 against the supported USA v1.00 build. The file is read locally and never uploaded. If the private WebAssembly runtime has been built locally, the launch control will become available.</p>
       <label class="file-picker" for="game-file"><span class="file-icon">＋</span><span><strong>Select game image</strong><small>PS2 USA ISO · local verification only</small></span></label>
       <input id="game-file" type="file" accept=".iso,application/octet-stream" hidden>
-      <p id="file-status" class="file-status" aria-live="polite">No image selected. This check does not launch the game.</p>
+      <p id="file-status" class="file-status" aria-live="polite">No image selected.</p>
+      <div class="runtime-actions">
+        <button id="play-game" type="button" disabled>Play Vice City Stories</button>
+        <button id="stop-game" type="button" hidden>Stop and save</button>
+        <span id="runtime-status" aria-live="polite">Build the private WebAssembly runtime to enable launch.</span>
+      </div>
+      <div id="game-stage" hidden>
+        <div class="game-display">
+        <canvas id="game-canvas" width="640" height="448" aria-label="Vice City Stories game display"></canvas>
+        <div id="touch-controls" class="touch-controls" hidden aria-label="Touch controls">
+          <div class="touch-cluster">
+            <button type="button" data-vcs-key="73">I</button>
+            <button type="button" data-vcs-key="74">J</button>
+            <button type="button" data-vcs-key="75">K</button>
+            <button type="button" data-vcs-key="76">L</button>
+          </div>
+          <div class="touch-cluster">
+            <button type="button" data-vcs-key="87">W</button>
+            <button type="button" data-vcs-key="65">A</button>
+            <button type="button" data-vcs-key="83">S</button>
+            <button type="button" data-vcs-key="68">D</button>
+          </div>
+          <div class="touch-cluster touch-actions">
+            <button type="button" data-vcs-key="340">X</button>
+            <button type="button" data-vcs-key="32">□</button>
+            <button type="button" data-vcs-key="70">△</button>
+            <button type="button" data-vcs-key="341">○</button>
+            <button type="button" data-vcs-key="81">L1</button>
+            <button type="button" data-vcs-key="69">R1</button>
+            <button type="button" data-vcs-key="256">Start</button>
+            <button type="button" data-vcs-key="259">Select</button>
+          </div>
+        </div>
+        </div>
+        <p class="fineprint">Keyboard, connected gamepad, and on-screen touch keys are forwarded to the native input layer.</p>
+      </div>
     </section>
 
-    <footer><span>Independent community project</span><a href="https://github.com/gothamor/gta-vcs-recomp" target="_blank" rel="noreferrer">Upstream recomp ↗</a></footer>
+    <footer><span>Independent community project</span><a href="https://github.com/gothamor/gta-vcs-recomp" target="_blank" rel="noreferrer">Upstream recomp ↗</a><a href="https://github.com/shayanplays21/GTA-VCS-Browser/pull/1" target="_blank" rel="noreferrer">Browser port work ↗</a></footer>
   </main>
+  <script src="./runtime-loader.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -1,40 +1,49 @@
-# GTA VCS Browser
+# GTA VCS Recomp — Browser Port
 
-A browser-facing experiment around [gta-vcs-recomp](https://github.com/gothamor/gta-vcs-recomp).
+A browser port effort for the actual [gothamor/gta-vcs-recomp](https://github.com/gothamor/gta-vcs-recomp) native static recompilation. The intended runtime is the recompilation's generated C++ game code compiled to WebAssembly—not PCSX2, Play!, or another emulator.
 
-## Try playing in a browser now (separate emulator)
+## Current state
 
-The site links to [TabStationToo](https://tabstationtoo.github.io/TabStationToo/), an independent PCSX2-to-WebAssembly browser project. It can boot user-supplied PS2 disc images in desktop browsers. You must supply your own legally obtained game image and a BIOS dumped from your own PS2.
+**Not yet verified playable.** CI now compiles the Emscripten SDL3 platform, the WebGL 2 RHI and ImGui OpenGL backend, the upstream renderer with generated GLSL ES 3.00 shader headers, and the upstream PS2 runtime core with WebAssembly SIMD128. A worker-based lazy ISO loader and IndexedDB save path are also in the source.
 
-**GTA Vice City Stories has not been verified in TabStationToo.** The link is an experimental way to try browser PS2 emulation, not a claim that VCS is confirmed playable there. TabStationToo currently documents desktop Chrome/Edge/Firefox use and says phones are not supported yet. See its [upstream README](https://github.com/TabStationToo/TabStationToo) for requirements and controls.
+The actual game launcher still needs to be built with the user's private generated game code, then boot-tested in a real browser. The local build script below has not yet been end-to-end tested against a user's ISO.
 
-## Status of this repository's own recompilation port
+## Build your private browser runtime (Windows)
 
-**The gothamor/gta-vcs-recomp code is not playable in this browser project yet.** Its current build is a native C++ application with native host graphics/audio backends. A real browser port still needs an Emscripten-compatible core build, browser platform services, graphics, audio, input, and persistent storage.
+Requirements:
+- Windows 10/11 with Visual Studio C++ tools and **C++ Clang tools for Windows**.
+- Python 3 and Git.
+- Emscripten SDK installed and activated in the terminal (\`EMSDK\` must be set). The upstream toolchain prepares its CMake and Ninja dependencies.
 
-The page includes a local-only verifier for the supported USA PS2 ISO. It checks ISO structure, the SYSTEM.CNF boot ID, and the executable SHA-1. It does not upload the image and does not execute the game.
+From the repository root, in an Emscripten-enabled terminal:
 
-## Goals
+\`\`\`powershell
+python porting/emscripten/build_browser.py "D:\Games\Grand Theft Auto - Vice City Stories (USA).iso"
+\`\`\`
 
-- Keep the web client on GitHub Pages.
-- Support keyboard, gamepad, and touch input in a future native-recomp browser build.
-- Let players provide their own compatible game image locally; no game data is included or hosted.
-- Keep upstream source attribution and changes isolated from the original repository.
+The script clones the upstream recompilation into \`upstream/gta-vcs-recomp\`, generates C++ from the supported game executable, configures the WebAssembly/WebGL 2 build, and writes the private runtime to \`web/runtime/\`.
+
+Then serve the \`web\` folder locally:
+
+\`\`\`powershell
+python -m http.server 8000 --directory web
+\`\`\`
+
+Open [http://localhost:8000](http://localhost:8000), select the same ISO, and use the launch control once the runtime build is present. The service worker establishes the cross-origin isolation needed for pthreads.
+
+## Private game files
+
+The ISO, extracted ELF, generated C++, and \`web/runtime/\` WebAssembly output are not included in this repository. The upstream project expects users to generate game code from their own supported executable. These files are ignored by Git and must not be committed or published. GitHub Pages deploys the PWA shell only; the private game runtime must remain on a host you control.
+
+See [porting/emscripten/README.md](porting/emscripten/README.md) for the architecture and [porting/STATUS.md](porting/STATUS.md) for the remaining bring-up work.
 
 ## Repository layout
 
-- web/ — static PWA frontend served by GitHub Pages.
-- porting/ — design notes and compatibility checklist for native-to-web work.
-- .github/workflows/pages.yml — deploys the static frontend to GitHub Pages.
-
-## Local preview
-
-From the repository root:
-
-    python -m http.server 8000 --directory web
-
-Then open http://localhost:8000.
+- \`web/\` — GitHub Pages PWA shell and browser worker loader.
+- \`porting/emscripten/\` — Emscripten toolchain, upstream patcher, shader converter, and local build script.
+- \`.github/workflows/browser-platform-smoke.yml\` — compiles the browser platform, WebGL RHI, renderer, and PS2 runtime core.
+- \`.github/workflows/pages.yml\` — deploys the frontend shell.
 
 ## Legal
 
-This repository does not contain the game executable, ISO, BIOS, assets, or copyrighted game data. Users must supply their own legally obtained game and BIOS files where required. This is an independent technical effort and is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, or Sony.
+Independent community project; not affiliated with Rockstar Games, Take-Two Interactive, or Sony.
