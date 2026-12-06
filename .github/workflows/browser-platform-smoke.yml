@@ -71,6 +71,7 @@ jobs:
             -DVCS_BUILD_TOOLS=OFF -DVCS_BUILD_ANALYZER=OFF \
             -DVCS_RHI_VULKAN=OFF -DPS2X_BUILD_RECOMP=OFF \
             -DPS2X_CPU=WASM -DPS2X_LTO=OFF \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \\
             -DCMAKE_BUILD_TYPE=Release
       - name: Compile the SDL3 platform library
         run: cmake --build build/browser-platform --target vcs_platform --parallel 2
