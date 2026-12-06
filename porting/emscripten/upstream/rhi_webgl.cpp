@@ -230,8 +230,24 @@ namespace
                          texture->pixelFormat, texture->pixelType, nullptr);
             if (data)
             {
-                if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(rowPitch / bytesPerPixel(desc.format)));
-                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, desc.width, desc.height, texture->pixelFormat, texture->pixelType, data);
+                const uint32_t bpp = bytesPerPixel(desc.format);
+                const uint32_t rowBytes = desc.width * bpp;
+                const uint32_t pitch = rowPitch ? rowPitch : rowBytes;
+                const bool renderTarget = (desc.usage & UsageRenderTarget) != 0;
+                std::vector<uint8_t> flipped;
+                const void *upload = data;
+                if (renderTarget)
+                {
+                    flipped.resize(static_cast<size_t>(pitch) * desc.height);
+                    const auto *source = static_cast<const uint8_t *>(data);
+                    for (uint32_t row = 0; row < desc.height; ++row)
+                        std::memcpy(flipped.data() + static_cast<size_t>(row) * pitch,
+                                    source + static_cast<size_t>(desc.height - 1 - row) * pitch, rowBytes);
+                    upload = flipped.data();
+                }
+                if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(pitch / bpp));
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, desc.width, desc.height,
+                                texture->pixelFormat, texture->pixelType, upload);
                 if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             }
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -244,8 +260,26 @@ namespace
             auto &t = static_cast<WebGLTexture &>(base);
             if (t.renderbuffer) return;
             glBindTexture(GL_TEXTURE_2D, t.object);
-            if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(rowPitch / bytesPerPixel(t.desc().format)));
-            glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, t.pixelFormat, t.pixelType, data);
+            const uint32_t bpp = bytesPerPixel(t.desc().format);
+            const uint32_t rowBytes = width * bpp;
+            const uint32_t pitch = rowPitch ? rowPitch : rowBytes;
+            const bool renderTarget = (t.desc().usage & UsageRenderTarget) != 0;
+            std::vector<uint8_t> flipped;
+            const void *upload = data;
+            const GLint uploadY = renderTarget ? static_cast<GLint>(t.desc().height - y - height) : static_cast<GLint>(y);
+            if (renderTarget)
+            {
+                flipped.resize(static_cast<size_t>(pitch) * height);
+                const auto *source = static_cast<const uint8_t *>(data);
+                for (uint32_t row = 0; row < height; ++row)
+                    std::memcpy(flipped.data() + static_cast<size_t>(row) * pitch,
+                                source + static_cast<size_t>(height - 1 - row) * pitch, rowBytes);
+                upload = flipped.data();
+            }
+            if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(pitch / bpp));
+            glTexSubImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(x), uploadY,
+                            static_cast<GLsizei>(width), static_cast<GLsizei>(height),
+                            t.pixelFormat, t.pixelType, upload);
             if (rowPitch) glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
