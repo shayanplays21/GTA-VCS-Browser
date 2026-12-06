@@ -80,29 +80,24 @@ jobs:
         run: cmake --build build/browser-platform --target vcs_render --parallel 2
       - name: Compile the upstream PS2 runtime core (without generated game code)
         run: cmake --build build/browser-platform --target ps2_runtime --parallel 2
-      - name: Compile the launcher and browser persistence integration
+      - name: Compile launcher translation units without linking placeholder game code
         shell: bash
         run: |
-          set +e
-          cmake --build build/browser-platform --target ps2EntryRunner --parallel 2 > build/runner-build.log 2>&1
-          result=$?
-          if [ "$result" -eq 0 ]; then
-            cat build/runner-build.log
-            exit 0
-          fi
-          # The compile-only sentinel intentionally declares generated PS2 functions
-          # without defining them. Accept only those unresolved generated symbols;
-          # reject every compiler, linker, or unrelated build error.
-          if grep -E "fatal error:| error:" build/runner-build.log | grep -vE "undefined symbol:|undefined reference to|too many errors emitted"; then
-            cat build/runner-build.log
-            exit 1
-          fi
-          if grep -Eq "undefined symbol:|undefined reference to" build/runner-build.log; then
-            echo "All launcher translation units compiled; only expected generated-game symbols are unresolved at the sentinel link."
-            exit 0
-          fi
-          cat build/runner-build.log
-          exit "$result"
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          build = Path("build/browser-platform/third_party/PS2Recomp/ps2xRuntime")
+          makefile = build / "CMakeFiles/ps2EntryRunner.dir/build.make"
+          if not makefile.is_file():
+              raise SystemExit(f"Missing generated makefile: {makefile}")
+          text = makefile.read_text()
+          objects = sorted(set(re.findall(r"^(CMakeFiles/ps2EntryRunner\.dir/[^:\\n]+\\.o):", text, re.M)))
+          if not objects:
+              raise SystemExit("No launcher object compilation rules found")
+          print(f"Compiling {len(objects)} launcher object files; intentionally skipping the final link.")
+          import subprocess
+          subprocess.run(["make", "-C", str(build), "-j2", *objects], check=True)
+          PY
 
       - name: Preserve launcher build diagnostics
         if: always()
