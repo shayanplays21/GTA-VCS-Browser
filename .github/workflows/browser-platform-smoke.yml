@@ -38,17 +38,25 @@ jobs:
       - name: Create compile-only generated-code header sentinel
         shell: bash
         run: |
-          mkdir -p build/generated-sentinel
-          cat > build/generated-sentinel/ps2_recompiled_functions.h <<'EOF'
-          #pragma once
-          #include "ps2_runtime.h"
-          namespace vcs {
-          void PS2_GUEST_CC FUN_00443c30_0x443c30(uint8_t *, R5900Context *, PS2Runtime *);
-          void PS2_GUEST_CC FUN_00444200_0x444200(uint8_t *, R5900Context *, PS2Runtime *);
-          void PS2_GUEST_CC FUN_00443bc8_0x443bc8(uint8_t *, R5900Context *, PS2Runtime *);
-          void PS2_GUEST_CC FUN_0032e508_0x32e508(uint8_t *, R5900Context *, PS2Runtime *);
-          }
-          EOF
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("upstream/gta-vcs-recomp/src")
+          names = set()
+          for path in source.rglob("*"):
+              if path.suffix not in {".cpp", ".h", ".hpp"}:
+                  continue
+              try:
+                  names.update(re.findall(r"\\bFUN_[A-Za-z0-9_]+\\b", path.read_text(encoding="utf-8", errors="ignore")))
+              except OSError:
+                  pass
+          output = Path("build/generated-sentinel/ps2_recompiled_functions.h")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          declarations = ["#pragma once", '#include "ps2_runtime.h"', "", "namespace vcs {"]
+          declarations.extend(f"void PS2_GUEST_CC {name}(uint8_t *, R5900Context *, PS2Runtime *);" for name in sorted(names))
+          declarations.append("}")
+          output.write_text("\\n".join(declarations) + "\\n", encoding="utf-8")
+          print(f"Generated compile-only declarations for {len(names)} referenced game functions.")
       - name: Configure upstream with generated-code sentinel
         shell: bash
         run: |
