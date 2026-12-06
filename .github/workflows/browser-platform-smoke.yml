@@ -47,7 +47,7 @@ jobs:
               if path.suffix not in {".cpp", ".h", ".hpp"}:
                   continue
               try:
-                  names.update(re.findall(r"\b((?:FUN_|ps2__)[A-Za-z0-9_]+)\s*\(", path.read_text(encoding="utf-8", errors="ignore")))
+                  names.update(re.findall(r"\b(?:FUN_|ps2__)[A-Za-z0-9_]+\b", path.read_text(encoding="utf-8", errors="ignore")))
               except OSError:
                   pass
           output = Path("build/generated-sentinel/ps2_recompiled_functions.h")
