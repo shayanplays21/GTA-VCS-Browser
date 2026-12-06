@@ -55,7 +55,7 @@ jobs:
           declarations = ["#pragma once", '#include "ps2_runtime.h"', "", "namespace vcs {"]
           declarations.extend(f"void PS2_GUEST_CC {name}(uint8_t *, R5900Context *, PS2Runtime *);" for name in sorted(names))
           declarations.append("}")
-          output.write_text("\\n".join(declarations) + "\\n", encoding="utf-8")
+          output.write_text("\n".join(declarations) + "\n", encoding="utf-8")
           print(f"Generated compile-only declarations for {len(names)} referenced game functions.")
       - name: Configure upstream with generated-code sentinel
         shell: bash
