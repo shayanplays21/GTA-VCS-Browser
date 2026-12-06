@@ -100,3 +100,15 @@ jobs:
           fi
           cat build/runner-build.log
           exit "$result"
+
+      - name: Preserve launcher build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-launcher-build-diagnostics
+          path: |
+            build/runner-build.log
+            build/browser-platform/CMakeFiles/CMakeOutput.log
+            build/browser-platform/CMakeFiles/CMakeError.log
+          if-no-files-found: ignore
+          retention-days: 7
