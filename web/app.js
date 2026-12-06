@@ -1,6 +1,7 @@
 const picker = document.querySelector("#game-file");
 const status = document.querySelector("#file-status");
 const playButton = document.querySelector("#play-game");
+const stopButton = document.querySelector("#stop-game");
 const runtimeStatus = document.querySelector("#runtime-status");
 const gameStage = document.querySelector("#game-stage");
 const gameCanvas = document.querySelector("#game-canvas");
@@ -174,9 +175,15 @@ playButton.addEventListener("click", () => {
     window.VCSBrowserRuntime.start(verifiedFile, gameCanvas, message => {
       if (message.type === "runtime-ready") {
         runtimeStatus.textContent = "WebAssembly runtime initialized. Loading Vice City Stories…";
+        stopButton.hidden = false;
+      } else if (message.type === "runtime-exited") {
+        runtimeStatus.textContent = "Game closed and save data synchronized to this browser. Reload the page to play again.";
+        touchControls.hidden = true;
+        stopButton.hidden = true;
       } else if (message.type === "error") {
         runtimeStatus.textContent = "Runtime error: " + message.message + " Reload the page before retrying.";
         touchControls.hidden = true;
+        stopButton.hidden = true;
         playButton.disabled = true;
       }
     });
@@ -206,3 +213,9 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     }
   });
 }
+
+stopButton.addEventListener("click", () => {
+  stopButton.disabled = true;
+  runtimeStatus.textContent = "Closing the game and saving to IndexedDB…";
+  window.VCSBrowserRuntime?.stop();
+});
