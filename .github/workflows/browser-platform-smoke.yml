@@ -35,6 +35,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y spirv-cross glslang-tools
       - name: Convert browser-compatible shaders to GLSL ES 3.00
         run: python3 porting/emscripten/convert_spirv_to_glsl_es.py --upstream upstream/gta-vcs-recomp --out build/glsl-es
+      - name: Create compile-only generated-code header sentinel
+        shell: bash
+        run: |
+          mkdir -p build/generated-sentinel
+          cat > build/generated-sentinel/ps2_recompiled_functions.h <<'EOF'
+          #pragma once
+          #include "ps2_runtime.h"
+          namespace vcs {
+          void PS2_GUEST_CC FUN_00443c30_0x443c30(uint8_t *, R5900Context *, PS2Runtime *);
+          void PS2_GUEST_CC FUN_00444200_0x444200(uint8_t *, R5900Context *, PS2Runtime *);
+          void PS2_GUEST_CC FUN_00443bc8_0x443bc8(uint8_t *, R5900Context *, PS2Runtime *);
+          void PS2_GUEST_CC FUN_0032e508_0x32e508(uint8_t *, R5900Context *, PS2Runtime *);
+          }
+          EOF
       - name: Configure upstream with generated-code sentinel
         shell: bash
         run: |
