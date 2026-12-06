@@ -260,11 +260,28 @@ namespace
             attachTexture(depth ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0, t);
             if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
             else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
-            if (rowPitch) glPixelStorei(GL_PACK_ROW_LENGTH, static_cast<GLint>(rowPitch / bytesPerPixel(t.desc().format)));
-            glReadPixels(x, y, width, height, t.pixelFormat, t.pixelType, out);
+            const uint32_t bpp = bytesPerPixel(t.desc().format);
+            const uint32_t pitch = rowPitch ? rowPitch : width * bpp;
+            const bool renderTarget = (t.desc().usage & UsageRenderTarget) != 0;
+            if (rowPitch) glPixelStorei(GL_PACK_ROW_LENGTH, static_cast<GLint>(rowPitch / bpp));
+            const GLint readY = renderTarget ? static_cast<GLint>(t.desc().height - y - height) : static_cast<GLint>(y);
+            glReadPixels(static_cast<GLint>(x), readY, static_cast<GLsizei>(width), static_cast<GLsizei>(height),
+                         t.pixelFormat, t.pixelType, out);
             if (rowPitch) glPixelStorei(GL_PACK_ROW_LENGTH, 0);
             const bool ok = glGetError() == GL_NO_ERROR;
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            if (ok && renderTarget && height > 1)
+            {
+                auto *pixels = static_cast<uint8_t *>(out);
+                std::vector<uint8_t> row(width * bpp);
+                for (uint32_t top = 0, bottom = height - 1; top < bottom; ++top, --bottom)
+                {
+                    std::memcpy(row.data(), pixels + static_cast<size_t>(top) * pitch, row.size());
+                    std::memcpy(pixels + static_cast<size_t>(top) * pitch,
+                                pixels + static_cast<size_t>(bottom) * pitch, row.size());
+                    std::memcpy(pixels + static_cast<size_t>(bottom) * pitch, row.data(), row.size());
+                }
+            }
             return ok;
         }
 
@@ -282,7 +299,14 @@ namespace
             attachTexture(attachment, dst);
             if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
             else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
-            glBlitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, mask, GL_NEAREST);
+            const bool srcRenderTarget = (src.desc().usage & UsageRenderTarget) != 0;
+            const bool dstRenderTarget = (dst.desc().usage & UsageRenderTarget) != 0;
+            const GLint srcY0 = srcRenderTarget ? static_cast<GLint>(src.desc().height - sy) : static_cast<GLint>(sy);
+            const GLint srcY1 = srcRenderTarget ? static_cast<GLint>(src.desc().height - sy - height) : static_cast<GLint>(sy + height);
+            const GLint dstY0 = dstRenderTarget ? static_cast<GLint>(dst.desc().height - dy) : static_cast<GLint>(dy);
+            const GLint dstY1 = dstRenderTarget ? static_cast<GLint>(dst.desc().height - dy - height) : static_cast<GLint>(dy + height);
+            glBlitFramebuffer(static_cast<GLint>(sx), srcY0, static_cast<GLint>(sx + width), srcY1,
+                              static_cast<GLint>(dx), dstY0, static_cast<GLint>(dx + width), dstY1, mask, GL_NEAREST);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
@@ -299,8 +323,14 @@ namespace
             attachTexture(attachment, dst);
             if (depth) { const GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE); }
             else { const GLenum color = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &color); glReadBuffer(color); }
-            glBlitFramebuffer(0, 0, src.desc().width, src.desc().height, 0, 0,
-                              dst.desc().width, dst.desc().height, mask, GL_NEAREST);
+            const bool srcRenderTarget = (src.desc().usage & UsageRenderTarget) != 0;
+            const bool dstRenderTarget = (dst.desc().usage & UsageRenderTarget) != 0;
+            const GLint srcY0 = srcRenderTarget ? static_cast<GLint>(src.desc().height) : 0;
+            const GLint srcY1 = srcRenderTarget ? 0 : static_cast<GLint>(src.desc().height);
+            const GLint dstY0 = dstRenderTarget ? static_cast<GLint>(dst.desc().height) : 0;
+            const GLint dstY1 = dstRenderTarget ? 0 : static_cast<GLint>(dst.desc().height);
+            glBlitFramebuffer(0, srcY0, static_cast<GLint>(src.desc().width), srcY1,
+                              0, dstY0, static_cast<GLint>(dst.desc().width), dstY1, mask, GL_NEAREST);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
