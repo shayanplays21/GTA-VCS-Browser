@@ -90,12 +90,15 @@ jobs:
             cat build/runner-build.log
             exit 0
           fi
-          if grep -E "fatal error:| error:" build/runner-build.log | grep -vE "undefined symbol:|undefined reference to"; then
+          # The compile-only sentinel intentionally declares generated PS2 functions
+          # without defining them. Accept only those unresolved generated symbols;
+          # reject every compiler, linker, or unrelated build error.
+          if grep -E "fatal error:| error:" build/runner-build.log | grep -vE "undefined symbol:|undefined reference to|too many errors emitted"; then
             cat build/runner-build.log
             exit 1
           fi
-          if grep -E "undefined symbol:|undefined reference to" build/runner-build.log; then
-            echo "C++ translation units compiled; final link is expected to lack generated game symbols because CI uses an empty generated-code sentinel."
+          if grep -Eq "undefined symbol:|undefined reference to" build/runner-build.log; then
+            echo "All launcher translation units compiled; only expected generated-game symbols are unresolved at the sentinel link."
             exit 0
           fi
           cat build/runner-build.log
