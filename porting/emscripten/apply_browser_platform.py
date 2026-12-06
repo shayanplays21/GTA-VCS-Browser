@@ -200,12 +200,18 @@ persist_patch = '''        runtime.run();
             emscripten_sleep(10);
         if (persistState < 0)
             std::fprintf(stderr, "[browser] failed to persist save data to IndexedDB\\\\n");
+        EM_ASM({ postMessage({ type: "runtime-exited" }); });
 #endif
 #if defined(PS2X_PGO_GEN)'''
-if persist_patch not in main_text:
-    if persist_anchor not in main_text:
-        raise SystemExit("upstream main patch failed: cannot find runtime.run persistence insertion point")
-    main_text = main_text.replace(persist_anchor, persist_patch, 1)
+legacy_persist_patch = persist_patch.replace('''        EM_ASM({ postMessage({ type: "runtime-exited" }); });
+''', "")
+if 'EM_ASM({ postMessage({ type: "runtime-exited" }); });' not in main_text:
+    if legacy_persist_patch in main_text:
+        main_text = main_text.replace(legacy_persist_patch, persist_patch, 1)
+    elif persist_anchor in main_text:
+        main_text = main_text.replace(persist_anchor, persist_patch, 1)
+    else:
+        raise SystemExit("upstream main patch failed: cannot install IDBFS exit notification")
 main_path.write_text(main_text, encoding="utf-8")
 
 
