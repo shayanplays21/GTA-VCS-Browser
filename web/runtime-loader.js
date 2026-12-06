@@ -1,9 +1,10 @@
 (() => {
   let worker = null;
+  let stopping = false;
   const keySources = new Map();
 
   function sendKey(key, down) {
-    if (!worker) return;
+    if (!worker || (stopping && down)) return;
     let sources = keySources.get(key);
     if (!sources) {
       sources = new Set();
@@ -32,7 +33,7 @@
 
   const keyboardSource = {};
   function onKeyDown(event) {
-    if (event.target?.closest?.("input, textarea, select")) return;
+    if (stopping || event.target?.closest?.("input, textarea, select")) return;
     const key = keyFromEvent(event);
     if (key === null) return;
     event.preventDefault();
@@ -56,25 +57,41 @@
     keySources.clear();
   }
 
+  function onVisibilityChange() {
+    if (document.hidden) releaseAll();
+  }
+
+  function cleanup() {
+    window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keyup", onKeyUp, true);
+    window.removeEventListener("blur", releaseAll);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    worker?.terminate();
+    worker = null;
+  }
+
   function start(file, canvas, onMessage) {
     if (!window.crossOriginIsolated) throw new Error("This browser tab is not cross-origin isolated; reload after the service worker activates.");
     if (!(file instanceof File)) throw new Error("Select a local VCS ISO first.");
     if (!canvas || typeof canvas.transferControlToOffscreen !== "function") {
       throw new Error("This browser does not support OffscreenCanvas.");
     }
-    if (worker) worker.terminate();
+    if (worker) cleanup();
+    stopping = false;
     keySources.clear();
 
     const offscreen = canvas.transferControlToOffscreen();
     worker = new Worker("./runtime-worker.js");
-    worker.onmessage = event => onMessage?.(event.data);
+    worker.onmessage = event => {
+      const message = event.data;
+      onMessage?.(message);
+      if (message?.type === "runtime-exited") cleanup();
+    };
     worker.onerror = event => onMessage?.({ type: "error", message: event.message || "Runtime worker failed." });
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp, true);
     window.addEventListener("blur", releaseAll);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) releaseAll();
-    });
+    document.addEventListener("visibilitychange", onVisibilityChange);
     worker.postMessage({ type: "start", file, canvas: offscreen }, [offscreen]);
     return worker;
   }
@@ -90,12 +107,13 @@
   }
 
   function stop() {
+    if (!worker || stopping) return;
+    stopping = true;
     releaseAll();
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("keyup", onKeyUp, true);
     window.removeEventListener("blur", releaseAll);
-    worker?.terminate();
-    worker = null;
+    worker.postMessage({ type: "stop" });
   }
 
   window.VCSBrowserRuntime = { start, stop, pressKey, releaseKey };
