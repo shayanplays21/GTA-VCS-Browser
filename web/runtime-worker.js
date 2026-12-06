@@ -1,5 +1,6 @@
 let started = false;
 let runtimeReady = false;
+let pendingStop = false;
 const pendingKeys = [];
 
 function applyKey(key, down) {
@@ -11,6 +12,13 @@ function applyKey(key, down) {
 }
 
 self.onmessage = event => {
+  if (event.data?.type === "stop") {
+    if (runtimeReady && self.Module?.ccall)
+      self.Module.ccall("vcs_web_quit", null, [], []);
+    else
+      pendingStop = true;
+    return;
+  }
   if (event.data?.type === "key") {
     if (started) applyKey(event.data.key, event.data.down);
     return;
@@ -58,6 +66,7 @@ self.onmessage = event => {
       for (const [key, down] of pendingKeys.splice(0))
         self.Module.ccall("vcs_web_key", null, ["number", "number"], [key, down ? 1 : 0]);
       self.postMessage({ type: "runtime-ready" });
+      if (pendingStop) self.Module.ccall("vcs_web_quit", null, [], []);
     }
   };
 
