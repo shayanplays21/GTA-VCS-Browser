@@ -9,6 +9,7 @@
 - [x] Non-dual-source upstream HLSL variants convert to GLSL ES 3.00 headers and the upstream renderer compiles against them.
 - [x] Upstream PS2 runtime core compiles for WebAssembly SIMD128.
 - [x] Worker loader wires OffscreenCanvas, lazy WORKERFS ISO access, IDBFS save mounting and an IDBFS flush on normal launcher exit.
+- [x] Main-thread keyboard and on-screen touch keys are bridged into the SDL worker input snapshot; a stop request exits the main loop and flushes IDBFS before notifying the page.
 - [x] Local private build script generates game-specific code from the user's own ISO and builds the WebAssembly launcher. (The script is not yet validated end-to-end against a real ISO.)
 
 ## Still unverified / incomplete
